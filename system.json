@@ -105,8 +105,8 @@
   "socket": true,
   "background": "",
   "url": "https://github.com/billcccp/boardgamevtt",
-  "manifest": "https://github.com/billcccp/boardgamevtt/releases/latest/download/system.json",
-  "download": "https://github.com/billcccp/boardgamevtt/releases/download/v0.4.2/euthia.zip",
+  "manifest": "https://raw.githubusercontent.com/billcccp/boardgamevtt/claude/project-thread-7k9ne4/system.json",
+  "download": "https://raw.githubusercontent.com/billcccp/boardgamevtt/claude/project-thread-7k9ne4/dist/euthia.zip",
   "packs": [
     {
       "name": "heroes",

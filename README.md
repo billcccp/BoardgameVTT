@@ -48,3 +48,13 @@ Macros: `game.euthia.newRound()`, `game.euthia.resetSolo()`, `game.euthia.cacheC
 - Hoxir's minion summoning is not automated. The sheet shows his total Necromancy.
 - Tile values were read from the scans by eye. Check them against the physical tiles if something looks off. The Healing Potion's heal of 3 is a guess.
 - The Monster compendium is not built yet.
+
+## Install by Manifest URL
+
+In Foundry: *Game Systems → Install System*, paste this into **Manifest URL** and press **Install**:
+
+```
+https://raw.githubusercontent.com/billcccp/boardgamevtt/claude/project-thread-7k9ne4/system.json
+```
+
+`dist/euthia.zip` is the installable package; rebuild it (zip the repo without `.git/` and `dist/`) whenever `version` in `system.json` goes up.
