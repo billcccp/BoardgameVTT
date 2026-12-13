@@ -2,7 +2,7 @@
   "id": "euthia",
   "title": "Euthia: Torment of Resurrection",
   "description": "Unofficial system for playing Euthia: Torment of Resurrection in Foundry VTT. Hero and Monster sheets, all seven Heroes with their tiles, every Monster and Elite Monster, the hex Map with its tile stack, 2d6 rolls with Gaar, Elemental Powers and the Die of Hope, and Solo mode with the Combat deck and the Silver/Gold caches.",
-  "version": "0.4.10",
+  "version": "0.4.11",
   "compatibility": {
     "minimum": "13",
     "verified": "14"

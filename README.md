@@ -1,6 +1,6 @@
 # Euthia: Torment of Resurrection — Foundry VTT system
 
-Version 0.4.10. Unofficial, for personal use. Built for Foundry VTT v13/v14.
+Version 0.4.11. Unofficial, for personal use. Built for Foundry VTT v13/v14.
 
 ## Installation
 
@@ -37,7 +37,7 @@ Then:
 4. Hexes with a Monster get a badge with the Monster level. The chat card has a **Draw Level N Monster** button: it draws the top card of that Monster deck, imports the Monster and puts its token on the hex.
 5. Tiles are ordinary Foundry Tiles: select several and drag them if you want to adjust the layout.
 6. Euthia uses pointy-topped hexes (Hexagonal Rows): each Map tile is 1 hex on top and 2 hexes below it. New scenes get this grid by default. For a scene with another grid, press **Change this scene to a hex grid** in the Tiles toolbar, or open Configure Scene > Grid and pick Hexagonal Rows (Odd). The Euthia Map uses a grid size of 260 px; every hex picture fills exactly one grid hex.
-7. Some tiles (the Church, Dragonslayer Tower, Abyss, Ruins, Lord, Mercenaries) also have a central space where their 3 hexes meet. The system draws it there and lists it on the chat card. The Heroes start on the Church's central space; any other central space can be entered only after all 3 hexes around it are cleared. These tiles are drawn as one whole-tile picture instead of separate hex images: the two Church tiles use restored art, and the other 7 use pictures cleaned up from photos of the real tiles.
+7. Some tiles have a central space where their 3 hexes meet: the Church, Dragonslayer Tower, Abyss, Ruins, Lord and Mercenaries tiles (Chapters I–III), the Legend tiles and the Abyss of Chapter IV, and the Legend tiles, Dark Castle, Ancient Temple and Abyss of Chapter V. The system lists the central space on the chat card. The Heroes start on the Church's central space; any other central space can be entered only after all 3 hexes around it are cleared. These 19 tiles are drawn as one whole-tile picture instead of separate hex images: the two Church tiles use restored art, and the other 17 use pictures cleaned up from photos of the real tiles.
 
 Range effects on Monster cards use this format: `3-5:3 heal2; 6-9:4 S; 10+:5 curse3; 12+:death`. S / G means the Monster draws a Silver / Gold card (in Solo it goes to the cache), heal N heals the Monster, curse N is a Hero Roll penalty until the next Monster Attack Phase, and death kills the Hero.
 
