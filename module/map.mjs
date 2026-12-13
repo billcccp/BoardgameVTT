@@ -244,7 +244,44 @@ export async function makeSceneHex(scene = canvas.scene) {
   const size = Math.max(scene.grid.size ?? 100, 100);
   await scene.update({ grid: { type: CONST.GRID_TYPES.HEXEVENR, size, distance: 1, units: "hex" } });
   ui.notifications.info(`${scene.name}: grid changed to Hexagonal Rows - Even.`);
+  if (scene.id === canvas.scene?.id) {
+    await waitForCanvas(scene);
+    await realignMapTiles(scene, { quiet: true });
+  }
   return true;
+}
+
+/** Move every Map tile already on the scene so its hexes sit exactly on the current grid.
+ *  Needed after the grid type changes (each row shifts), e.g. Rows - Odd to Rows - Even. */
+export async function realignMapTiles(scene = canvas.scene, { quiet = false } = {}) {
+  if (!scene || scene.id !== canvas.scene?.id) return ui.notifications.warn("Open the Map scene first.");
+  if (!game.user.isGM) return ui.notifications.warn("Only the GM can move Map tiles.");
+  const groups = new Map();
+  for (const t of scene.tiles) {
+    const id = t.flags?.euthia?.mapTile;
+    if (!id) continue;
+    if (!groups.has(id)) groups.set(id, []);
+    groups.get(id).push(t);
+  }
+  const updates = [];
+  for (const docs of groups.values()) {
+    // Anchor: the centre of the tile's top hex.
+    const art = docs.find(d => d.flags.euthia.tileArt);
+    let anchor;
+    if (art) anchor = { x: art.x + art.width / 2, y: art.y + art.height / 3.5 };
+    else {
+      const hexes = docs.filter(d => d.flags.euthia.hex).sort((a, b) => a.y - b.y || a.x - b.x);
+      if (!hexes.length) continue;
+      anchor = { x: hexes[0].x + hexes[0].width / 2, y: hexes[0].y + hexes[0].height / 2 };
+    }
+    const snapped = canvas.grid.getCenterPoint(anchor);
+    const dx = snapped.x - anchor.x, dy = snapped.y - anchor.y;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
+    for (const d of docs) updates.push({ _id: d.id, x: d.x + dx, y: d.y + dy });
+  }
+  if (updates.length) await scene.updateEmbeddedDocuments("Tile", updates);
+  if (!quiet || updates.length) ui.notifications.info(`Euthia: ${groups.size} Map tile(s) checked, ${new Set(updates.map(u => u._id)).size ? "moved onto the grid" : "already aligned"}.`);
+  return updates.length;
 }
 
 /** If the open scene has no hex grid, ask the GM to convert it. Returns false if it stays square. */
@@ -283,6 +320,7 @@ export async function revealMapTile() {
   if (!s.stack.length) return ui.notifications.warn("The stack of Map tiles is empty.");
   if (!canvas.scene?.getFlag("euthia", "map")) ui.notifications.warn("Open the Euthia Map scene first.");
   if (!(await ensureHexScene())) return;
+  await realignMapTiles(canvas.scene, { quiet: true });
   const id = s.stack.shift();
   s.revealed.push(id);
   await saveState(s);
@@ -438,6 +476,7 @@ function addControls(controls) {
     const tools = {
       euthiaReveal: { name: "euthiaReveal", title: "Reveal the next Map tile", icon: "fa-solid fa-map", button: true, order: 90, onChange: () => revealMapTile() },
       euthiaHex: { name: "euthiaHex", title: "Change this scene to a hex grid", icon: "fa-solid fa-border-all", button: true, order: 92, onChange: () => makeSceneHex() },
+      euthiaAlign: { name: "euthiaAlign", title: "Re-align Map tiles to the grid", icon: "fa-solid fa-crosshairs", button: true, order: 93, onChange: () => realignMapTiles() },
       euthiaStack: { name: "euthiaStack", title: "Set up the Map tile stack", icon: "fa-solid fa-layer-group", button: true, order: 91, onChange: () => setupMapStack() }
     };
     if (Array.isArray(tiles.tools)) tiles.tools.push(...Object.values(tools));
