@@ -1,6 +1,6 @@
 # Euthia: Torment of Resurrection — Foundry VTT system
 
-Version 0.4.15. Unofficial, for personal use. Built for Foundry VTT v13/v14.
+Version 0.4.16. Unofficial, for personal use. Built for Foundry VTT v13/v14.
 
 ## Installation
 
@@ -69,7 +69,7 @@ Macros: `game.euthia.newRound()`, `game.euthia.resetSolo()`, `game.euthia.cacheC
 
 - Map Chapters I–III come from your own tables in the old world. Chapters IV and V were transcribed from photos of the tiles and the Scenario Book and are marked as drafts. The Mine hex is assumed to gather a Cave Natural Resource.
 - The exact position of each hex inside a tile is approximate (always a triangle, or a rhombus for 4-hex tiles), except the Church, which is its own 3-hex tile.
-- The shop tiles are cut from photos of the shop sheets. The Chapter setup panel of the old table is not built yet. Life markers do not follow the Hero's Health automatically yet.
+- The Alchemist tiles use restored art; the Merchant and Dragonslayer tiles are still cut from photos of the shop sheets. The Chapter setup panel of the old table is not built yet. Life markers do not follow the Hero's Health automatically yet.
 - Hoxir's minion summoning is not automated. The sheet shows his total Necromancy.
 - Tile values were read from the scans by eye. Check them against the physical tiles if something looks off. The Healing Potion's heal of 3 is a guess.
 
