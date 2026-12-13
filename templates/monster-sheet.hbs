@@ -1,0 +1,78 @@
+<div class="euthia-sheet-body euthia-monster-body level-{{system.level}} {{#if system.elite}}elite{{/if}}">
+  <header class="euthia-header">
+    <img class="euthia-card-img" src="{{actor.img}}" data-action="editImg" title="Change image">
+    <div class="euthia-head-main">
+      <input class="euthia-name" type="text" name="name" value="{{actor.name}}">
+      <div class="euthia-row">
+        <label>Level <select name="system.level" data-dtype="Number">{{selectOptions levelChoices selected=system.level}}</select></label>
+        <span class="euthia-swords">{{swords}}</span>
+        <label><input type="checkbox" name="system.elite" {{checked system.elite}}> Elite</label>
+        <label><input type="checkbox" name="system.immunity" {{checked system.immunity}}> Immunity</label>
+      </div>
+
+      <div class="euthia-stat euthia-health">
+        <h4>Health <b>{{system.health.value}}</b>/{{system.health.max}} {{#if system.defeated}}<span class="defeated">DEFEATED</span>{{/if}}</h4>
+        <div class="euthia-bar"><span style="width: {{system.health.pct}}%"></span></div>
+        <div class="euthia-row">
+          <label>Max <input type="number" class="euthia-num" name="system.health.max" value="{{system.health.max}}"></label>
+          <label>Damage <input type="number" class="euthia-num" name="system.health.damage" value="{{system.health.damage}}"></label>
+          <button type="button" data-action="adjust" data-path="system.health.damage" data-delta="1">+1 Damage</button>
+          <button type="button" data-action="adjust" data-path="system.health.damage" data-delta="-1">Heal 1</button>
+        </div>
+      </div>
+
+      <div class="euthia-row euthia-buttons-main">
+        <button type="button" data-action="prepare" class="euthia-btn-main"><i class="fa-solid fa-skull"></i> Start combat</button>
+        <button type="button" data-action="attack" class="euthia-btn-main"><i class="fa-solid fa-dice"></i> Monster attack</button>
+      </div>
+      {{#if solo}}<div class="euthia-mode">Silver cache {{cache.silver}} · Gold cache {{cache.gold}}</div>{{/if}}
+    </div>
+  </header>
+
+  <div class="euthia-scroll">
+    <section class="euthia-zone">
+      <h4>Attack</h4>
+      <label class="wide">Injury ranges (e.g. 3-7:3; 8+:4 S). After a value: S / G (draws a card), heal2, curse3; or "death"
+        <input type="text" name="system.ranges" value="{{system.ranges}}">
+      </label>
+      <div class="euthia-ranges">{{{rangesHTML}}}</div>
+      <div class="euthia-row">
+        <label>Hero Roll Penalty <input type="number" class="euthia-num" name="system.penalty" value="{{system.penalty}}"></label>
+        <label>Min. Injuries per round <input type="number" class="euthia-num" name="system.minInjury" value="{{system.minInjury}}"></label>
+      </div>
+    </section>
+
+    <section class="euthia-zone">
+      <h4>Monster resources</h4>
+      <div class="euthia-row">
+        <label>Silver <input type="number" class="euthia-num" name="system.silver" value="{{system.silver}}"></label>
+        <label>Gold <input type="number" class="euthia-num" name="system.gold" value="{{system.gold}}"></label>
+        <label>Chaos <input type="number" class="euthia-num" name="system.chaos" value="{{system.chaos}}"></label>
+        <label>Gaar <input type="number" class="euthia-num" name="system.gaar" value="{{system.gaar}}"></label>
+      </div>
+      <h4>In this combat</h4>
+      <div class="euthia-row">
+        <label>Chaos <input type="number" class="euthia-num" name="system.pool.chaos" value="{{system.pool.chaos}}"></label>
+        <label>Gaar <input type="number" class="euthia-num" name="system.pool.gaar" value="{{system.pool.gaar}}"></label>
+        <label title="Curse, Power Strike, Enhancement: until the next Monster Attack Phase">Hero Roll mod <input type="number" class="euthia-num" name="system.pool.heroMod" value="{{system.pool.heroMod}}"></label>
+        <label title="Curse: less Damage dealt by the Hero">Damage −<input type="number" class="euthia-num" name="system.pool.damageMod" value="{{system.pool.damageMod}}"></label>
+        <label title="Soul Control ongoing (Solo/Coop)">Ongoing CV + <input type="number" class="euthia-num" name="system.pool.ongoingCV" value="{{system.pool.ongoingCV}}"></label>
+        <label title="Healing ongoing">Regenerate <input type="number" class="euthia-num" name="system.pool.regen" value="{{system.pool.regen}}"></label>
+      </div>
+    </section>
+
+    <section class="euthia-zone">
+      <h4>Reward</h4>
+      <label class="wide">Reward <input type="text" name="system.reward" value="{{system.reward}}" placeholder="e.g. 1 Rep, 1 Emerald, 2 Silver"></label>
+      <label class="wide">Reputation requirement <input type="text" name="system.repReq" value="{{system.repReq}}" placeholder="e.g. 15 or less"></label>
+      {{#if system.elite}}<label class="wide">Lair <input type="text" name="system.lair" value="{{system.lair}}"></label>{{/if}}
+    </section>
+
+    <section class="euthia-zone">
+      <h4>Special effects</h4>
+      <textarea name="system.special" rows="3">{{system.special}}</textarea>
+      <h4>Notes</h4>
+      <textarea name="system.notes" rows="3">{{system.notes}}</textarea>
+    </section>
+  </div>
+</div>

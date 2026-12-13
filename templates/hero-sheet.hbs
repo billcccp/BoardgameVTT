@@ -1,0 +1,195 @@
+<div class="euthia-sheet-body" style="--hero-color: {{heroColor}}">
+  <header class="euthia-header">
+    <img class="euthia-portrait" src="{{actor.img}}" data-action="editImg" title="Change image">
+    <div class="euthia-head-main">
+      <input class="euthia-name" type="text" name="name" value="{{actor.name}}" placeholder="Name">
+      <div class="euthia-row">
+        <label>Hero
+          <select name="system.hero">{{selectOptions heroChoices selected=system.hero}}</select>
+        </label>
+        <label>Base Health <input type="number" name="system.health.base" value="{{system.health.base}}" class="euthia-num"></label>
+        <button type="button" data-action="heroRoll" class="euthia-btn-main"><i class="fa-solid fa-dice"></i> Hero Roll</button>
+        <button type="button" data-action="newRound" title="Restore Action tokens, ready exhausted tiles, flip Gems active{{#if solo}}, +1 Silver to the cache{{/if}}"><i class="fa-solid fa-rotate"></i> New round</button>
+      </div>
+      <div class="euthia-mode">{{mode}}{{#if solo}} · Silver cache {{cache.silver}} · Gold cache {{cache.gold}}{{/if}}</div>
+    </div>
+  </header>
+
+  <section class="euthia-stats">
+    <div class="euthia-stat euthia-health">
+      <h4>Health <b>{{system.health.value}}</b>/{{system.health.max}}</h4>
+      <div class="euthia-track">
+        {{#each healthTrack}}<span class="pip {{#if filled}}on{{/if}}">{{n}}</span>{{/each}}
+      </div>
+      <div class="euthia-adj">
+        <button type="button" data-action="adjust" data-path="system.health.value" data-delta="-1">−</button>
+        <button type="button" data-action="adjust" data-path="system.health.value" data-delta="1">+</button>
+      </div>
+    </div>
+
+    <div class="euthia-stat">
+      <h4>Reputation</h4>
+      <div class="euthia-counter">
+        <button type="button" data-action="adjust" data-path="system.reputation" data-delta="-1">−</button>
+        <input type="number" name="system.reputation" value="{{system.reputation}}">
+        <button type="button" data-action="adjust" data-path="system.reputation" data-delta="1">+</button>
+      </div>
+    </div>
+
+    <div class="euthia-stat">
+      <h4>Gold</h4>
+      <div class="euthia-counter">
+        <button type="button" data-action="adjust" data-path="system.gold" data-delta="-1">−</button>
+        <input type="number" name="system.gold" value="{{system.gold}}">
+        <button type="button" data-action="adjust" data-path="system.gold" data-delta="1">+</button>
+      </div>
+    </div>
+
+    {{#if isSkoldur}}
+    <div class="euthia-stat">
+      <h4>Dwurt</h4>
+      <div class="euthia-counter">
+        <button type="button" data-action="adjust" data-path="system.dwurt.value" data-delta="-1">−</button>
+        <input type="number" name="system.dwurt.value" value="{{system.dwurt.value}}">
+        <button type="button" data-action="adjust" data-path="system.dwurt.value" data-delta="1">+</button>
+      </div>
+      <small>Dwurt die <input type="number" class="euthia-num" name="system.dwurt.die" value="{{system.dwurt.die}}" min="0" max="6"></small>
+    </div>
+    {{/if}}
+
+    {{#if isHoxir}}
+    <div class="euthia-stat">
+      <h4>Necromancy</h4>
+      <div class="euthia-big">{{system.necromancy}}</div>
+      <small>from trained / equipped tiles</small>
+    </div>
+    {{/if}}
+
+    <div class="euthia-stat">
+      <h4>Gaar</h4>
+      <div class="euthia-gaar">{{#each gaarTrack}}<span class="gaar {{#if filled}}on{{/if}}"></span>{{/each}}</div>
+      <div class="euthia-counter">
+        <button type="button" data-action="adjust" data-path="system.gaar" data-delta="-1">−</button>
+        <input type="number" name="system.gaar" value="{{system.gaar}}">
+        <button type="button" data-action="adjust" data-path="system.gaar" data-delta="1">+</button>
+      </div>
+    </div>
+
+    <div class="euthia-stat">
+      <h4>Die of Hope</h4>
+      <div class="euthia-counter">
+        <button type="button" data-action="adjust" data-path="system.hope" data-delta="-1">−</button>
+        <input type="number" name="system.hope" value="{{system.hope}}">
+        <button type="button" data-action="adjust" data-path="system.hope" data-delta="1">+</button>
+      </div>
+      <div class="euthia-mini">
+        <button type="button" data-action="newCombat" title="Reset the Die of Hope">New combat</button>
+        <button type="button" data-action="hopeToGaar" title="2 points = 1 Gaar">2 → Gaar</button>
+      </div>
+    </div>
+
+    <div class="euthia-stat">
+      <h4>Silver / Gold cards</h4>
+      <div class="euthia-row">
+        <label>S <input type="number" class="euthia-num" name="system.cards.silver" value="{{system.cards.silver}}"></label>
+        <label>G <input type="number" class="euthia-num" name="system.cards.gold" value="{{system.cards.gold}}"></label>
+      </div>
+      <div class="euthia-mini">
+        <button type="button" data-action="gainCard" data-type="silver" title="Gain a Silver card{{#if solo}} (also adds 1 to the Silver cache){{/if}}">+S</button>
+        <button type="button" data-action="gainCard" data-type="gold" title="Gain a Gold card{{#if solo}} (also adds 1 to the Gold cache){{/if}}">+G</button>
+        <button type="button" data-action="convertSilver" title="Discard 4 Silver to gain 1 Gold card">4S→G</button>
+        {{#if solo}}<button type="button" data-action="sellGold" title="Solo/Coop: discard 1 Gold card to gain 1 Gold">G→1 Gold</button>{{/if}}
+      </div>
+    </div>
+  </section>
+
+  <section class="euthia-actions">
+    <h4>Actions</h4>
+    <button type="button" class="action-token {{#if system.actions.mining}}on{{/if}}" data-action="toggleAction" data-key="mining"><i class="fa-solid fa-hammer"></i> Mining</button>
+    <button type="button" class="action-token {{#if system.actions.trade}}on{{/if}}" data-action="toggleAction" data-key="trade"><i class="fa-solid fa-coins"></i> Trade</button>
+    <button type="button" class="action-token {{#if system.actions.combat}}on{{/if}}" data-action="toggleAction" data-key="combat"><i class="fa-solid fa-khanda"></i> Combat</button>
+    <label class="action-fourth">4th slot
+      <select name="system.actions.fourth">{{selectOptions fourthChoices selected=system.actions.fourth}}</select>
+    </label>
+    <label>Move <input type="number" class="euthia-num" name="system.move" value="{{system.move}}"></label>
+  </section>
+
+  <nav class="euthia-tabs">
+    <a data-action="setTab" data-tab="board" class="{{#if tabBoard}}active{{/if}}">Board</a>
+    <a data-action="setTab" data-tab="tiles" class="{{#if tabTiles}}active{{/if}}">Hero tiles ({{hidden.length}} face down)</a>
+    <a data-action="setTab" data-tab="score" class="{{#if tabScore}}active{{/if}}">Quests &amp; notes</a>
+  </nav>
+
+  <div class="euthia-scroll">
+  {{#if tabBoard}}
+    <div class="euthia-board">
+      <section class="euthia-zone" data-drop-location="equipped">
+        <h4>Hero slots <small>(Weapons, Shields, trained Abilities)</small></h4>
+        <ol class="euthia-items">{{#each heroSlots}}{{> euthiaItemRow}}{{else}}<li class="empty">Drop Weapons, Shields or Abilities here.</li>{{/each}}</ol>
+      </section>
+
+      <section class="euthia-zone" data-drop-location="equipped">
+        <h4>Equipment <small>(Armor and Jewelry){{#if system.armorSet}} · Armor Set of {{system.armorSet}}{{/if}}</small></h4>
+        <ol class="euthia-items">{{#each equipment}}{{> euthiaItemRow}}{{else}}<li class="empty">Drop Armor and Jewelry here.</li>{{/each}}</ol>
+      </section>
+
+      <section class="euthia-zone {{#if sackOver}}over{{/if}}" data-drop-location="sack">
+        <h4>Sacks <small>{{system.sackUsed}}/{{system.sackCapacity}}{{#if sackOver}} — too many items! use or discard{{/if}}{{#if system.sackMod}} (modifier {{system.sackMod}}){{/if}}</small></h4>
+        <ol class="euthia-items">{{#each sack}}{{> euthiaItemRow}}{{else}}<li class="empty">Empty Sacks.</li>{{/each}}</ol>
+        <div class="euthia-create">
+          <button type="button" data-action="createItem" data-type="consumable" data-location="sack">+ Consumable</button>
+          <button type="button" data-action="createItem" data-type="resource" data-location="sack">+ Resource</button>
+          <button type="button" data-action="createItem" data-type="weapon" data-location="sack">+ Weapon</button>
+          <button type="button" data-action="createItem" data-type="armor" data-location="sack">+ Armor</button>
+          <button type="button" data-action="createItem" data-type="jewelry" data-location="sack">+ Jewelry</button>
+        </div>
+      </section>
+
+      <section class="euthia-zone" data-drop-location="slot">
+        <h4>Gems &amp; Essences</h4>
+        <ol class="euthia-items">{{#each slots}}{{> euthiaItemRow}}{{else}}<li class="empty">None.</li>{{/each}}</ol>
+        <div class="euthia-create">
+          <button type="button" data-action="createItem" data-type="gem" data-location="slot">+ Gem</button>
+          <button type="button" data-action="createItem" data-type="essence" data-location="slot">+ Essence</button>
+        </div>
+      </section>
+    </div>
+  {{/if}}
+
+  {{#if tabTiles}}
+    <section class="euthia-zone" data-drop-location="supply">
+      <h4>Unveiled (supply) <small>Train Abilities and buy Hero Equipment during a Trade Action</small></h4>
+      <ol class="euthia-items">{{#each supply}}{{> euthiaItemRow}}{{else}}<li class="empty">No unveiled tiles.</li>{{/each}}</ol>
+    </section>
+    <section class="euthia-zone" data-drop-location="hidden">
+      <h4>Face down (stack) <small>{{#if canUnveil}}{{canUnveil}} available at your Reputation{{else}}{{#if nextUnveil}}next at Reputation {{nextUnveil}}{{/if}}{{/if}}</small></h4>
+      <button type="button" data-action="unveil" {{#unless canUnveil}}disabled{{/unless}}><i class="fa-solid fa-book-open"></i> Unveil (1 Gold)</button>
+      <ol class="euthia-items">{{#each hidden}}{{> euthiaItemRow}}{{else}}<li class="empty">Drop your Hero's tiles here.</li>{{/each}}</ol>
+      <div class="euthia-create">
+        <button type="button" data-action="createItem" data-type="ability" data-location="hidden">+ Ability</button>
+      </div>
+    </section>
+  {{/if}}
+
+  {{#if tabScore}}
+    <section class="euthia-zone" data-drop-location="supply">
+      <h4>Quests, Bounties and Trophies</h4>
+      <ol class="euthia-items">{{#each quests}}{{> euthiaItemRow}}{{else}}<li class="empty">No fulfilled Quests yet.</li>{{/each}}</ol>
+      <div class="euthia-create"><button type="button" data-action="createItem" data-type="quest" data-location="supply">+ Quest</button></div>
+    </section>
+    <section class="euthia-zone euthia-tokens">
+      <h4>Tokens on the Map &amp; scoring</h4>
+      <label>Hero tokens (Treasures, liberated hexes) <input type="number" class="euthia-num" name="system.tokens.hero" value="{{system.tokens.hero}}"></label>
+      <label>Interaction tokens (Elementals, Mining) <input type="number" class="euthia-num" name="system.tokens.interaction" value="{{system.tokens.interaction}}"></label>
+      <label>Trade tokens <input type="number" class="euthia-num" name="system.tokens.trade" value="{{system.tokens.trade}}"></label>
+      <label>Opponents' Hero tokens <input type="number" class="euthia-num" name="system.tokens.opponents" value="{{system.tokens.opponents}}"></label>
+      <label>Deaths <input type="number" class="euthia-num" name="system.deaths" value="{{system.deaths}}"></label>
+      <label>Chaos tokens on board (Solo, −2 Reputation each) <input type="number" class="euthia-num" name="system.chaos" value="{{system.chaos}}"></label>
+    </section>
+    <section class="euthia-zone">
+      <h4>Notes</h4>
+      <textarea name="system.notes" rows="6">{{system.notes}}</textarea>
+    </section>
+  {{/if}}
+  </div>
+</div>

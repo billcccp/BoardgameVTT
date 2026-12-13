@@ -1,0 +1,50 @@
+# Euthia: Torment of Resurrection — Foundry VTT system
+
+Version 0.3.1. Unofficial, for personal use. Built for Foundry VTT v13/v14.
+
+## Installation
+
+1. Copy this `euthia-system` folder into Foundry's data folder under `Data/systems/` and rename it to **`euthia`** (the folder name must match the `id` in system.json).
+   - Windows, usually: `%LOCALAPPDATA%\FoundryVTT\Data\systems\euthia`
+   - If you installed version 0.1.0 before, delete the old `euthia` folder first and copy this one in its place.
+2. Restart Foundry. The system appears under **Game Systems**.
+3. Create a **new world** with the Euthia system. Your existing D&D 5e world is untouched.
+4. In **Configure Settings → System Settings**, set **Game mode** (Solo is the default) and **Number of players**.
+
+## Compendiums
+
+- **Euthia Heroes**: the seven Heroes (Áel, Dral, Keleia, Maeldur, Skoldur, Taesiri, Hoxir) with base Health, starting Gaar/Dwurt and every Hero tile already on the sheet. Starting tiles are equipped; the rest are face down, ordered by the Reputation needed to unveil them. Drag a Hero into the Actors directory to play.
+- **Euthia Hero Tiles**: all 165 tiles, one folder per Hero, with tile art, Reputation to unveil, training/purchase cost, damage ranges, Health, Sack modifiers, Gem slots, Necromancy and player count.
+- **Euthia Gems, Essences & Potions**: 8 Gems, 4 Essences and the Healing Potion.
+- **Euthia Monsters**: all 40 Level 1–3 Monster cards (two copies of each Monster, one per Reward) and the 20 Elite Monsters with their Bounty card, Reward, Immunity and range effects.
+- **Euthia Tables**: the 40 roll tables from the original D&D-based world (Treasures, Encounters, Mining, Places of Trade, Silver/Gold cards, Monsters, Map tiles), in 8 folders. Their cover images point to the `Euthia/` folder in your Foundry Data, as before.
+- **Euthia Macros**: one-click macros for the Map, Monster draws, Bounties and New round. Drag them to your hotbar.
+
+## The Map
+
+1. Run the **Create the Euthia Map** macro (GM). It creates a hex Scene, puts the Starting Map tile (Church) in the center and opens the stack setup.
+2. In the setup, choose how many Encounter and Other tiles each Chapter gets (use the Map Setup table of your Scenario). All Fixed tiles are used. The stack is shuffled per Chapter, with Chapter I on top.
+3. When a Hero reaches the edge of the Map, press **Reveal Map tile** (macro, or the map button in the Tiles toolbar) and click the hex where the first hex of the new tile goes. The tile is placed and a chat card lists its hexes, Encounter setup and Elemental reminders.
+4. Hexes with a Monster get a badge with the Monster level. The chat card has a **Draw Level N Monster** button: it draws the top card of that Monster deck, imports the Monster and puts its token on the hex.
+5. Tiles are ordinary Foundry Tiles: select several and drag them if you want to adjust the layout.
+
+Range effects on Monster cards use this format: `3-5:3 heal2; 6-9:4 S; 10+:5 curse3; 12+:death`. S / G means the Monster draws a Silver / Gold card (in Solo it goes to the cache), heal N heals the Monster, curse N is a Hero Roll penalty until the next Monster Attack Phase, and death kills the Hero.
+
+## Playing solo
+
+1. Import a Hero from the compendium and open the sheet. The header shows the Silver and Gold caches.
+2. Create a Monster actor and fill in its card: Health, injury ranges (e.g. `3-7:3; 8+:4`), Hero Roll penalty, Silver/Gold/Chaos/Gaar, reward.
+3. On the Monster sheet press **Start combat**. Its Silver and Gold cards go into the caches and its Chaos and Gaar come into play.
+4. Hero turn: press the attack button on a Weapon or Ability. The chat card lets you spend Gaar (re-roll a die), use Air or Earth Essence, spend the Die of Hope, then **Apply** the damage.
+5. Monster turn: press **Monster attack**. The top card of the 36-card Combat deck is drawn automatically (untick it to type a physical card instead). The system resolves the Monster's Gaar, the Chaos Actions (revealing stacks from the Gold and Silver caches), the card effects (Curse, Mind Control, Enhancement, Soul Control, Healing, Power Strike) and the Injuries.
+6. **New round** restores Action tokens, readies exhausted tiles, flips Gems active and adds 1 Silver to the cache. Gaining cards with **+S / +G** also copies them into the caches, and 4 Silver in the cache become 1 Gold.
+7. Death is automated: Gaar, a Gold card, a Chaos token, the death counter and 1 Gold to the cache.
+
+Macros: `game.euthia.newRound()`, `game.euthia.resetSolo()`, `game.euthia.cacheCounts()`.
+
+## Known limits
+
+- The Map tiles come from your own tables in the old world: Chapters I–III only. Chapters IV and V are not in yet. The exact position of each hex inside a tile is approximate (always a triangle, or a rhombus for 4-hex tiles), and the Monster level on a tile is assumed to equal its Chapter.
+- Hoxir's minion summoning is not automated. The sheet shows his total Necromancy.
+- Tile values were read from the scans by eye. Check them against the physical tiles if something looks off. The Healing Potion's heal of 3 is a guess.
+- The Monster compendium is not built yet.

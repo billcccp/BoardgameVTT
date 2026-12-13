@@ -1,0 +1,22 @@
+<div class="euthia-sheet-body euthia-piece-body">
+  <header class="euthia-header">
+    <div class="euthia-head-main">
+      <input class="euthia-name" type="text" name="name" value="{{actor.name}}">
+      <div class="euthia-row">
+        <label>Category <input type="text" name="system.category" value="{{system.category}}"></label>
+        <label>Quantity
+          <button type="button" data-action="adjust" data-delta="-1">−</button>
+          <input type="number" class="euthia-num" name="system.quantity" value="{{system.quantity}}" min="0">
+          <button type="button" data-action="adjust" data-delta="1">+</button>
+        </label>
+      </div>
+    </div>
+  </header>
+  <div class="euthia-scroll">
+    <img class="euthia-piece-img" src="{{actor.img}}" data-action="editImg" title="Change image">
+    <section class="euthia-zone">
+      <h4>Notes</h4>
+      <textarea name="system.notes" rows="4">{{system.notes}}</textarea>
+    </section>
+  </div>
+</div>

@@ -1,0 +1,379 @@
+/**
+ * The Map (Rulebook pp. 5, 11-13): a hex Scene, the face-down stack of Map tiles, revealing and
+ * placing tiles, and drawing Monsters for hexes with a Monster icon.
+ * State (the stack and the Monster decks) lives in a world setting changed only by the GM.
+ */
+import { HEX_TYPES, MAP_TILES, MAP_GROUPS, START_TILE } from "./map-data.mjs";
+import { registerGMHandler, callGM } from "./socket.mjs";
+
+const KEY = "mapState";
+const HEX_PATH = "systems/euthia/assets/hexes";
+const MONSTER_PACK = "euthia.monsters";
+
+/** Default stack sizes per Chapter (Rulebook p. 5 example; adjust for your Scenario). */
+const DEFAULT_COUNTS = {
+  encounter: { 1: 1, 2: 1, 3: 2, 4: 0, 5: 0 },
+  other: { 1: 6, 2: 4, 3: 3, 4: 0, 5: 0 }
+};
+
+const tileById = id => MAP_TILES.find(t => t.id === id);
+const roman = n => ["", "I", "II", "III", "IV", "V"][n] ?? n;
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function getState() {
+  const s = foundry.utils.deepClone(game.settings.get("euthia", KEY) ?? {});
+  s.stack ??= [];
+  s.revealed ??= [];
+  s.monsterDecks ??= {};
+  return s;
+}
+
+const saveState = s => game.settings.set("euthia", KEY, s);
+
+function hexImg(type) {
+  const imgs = HEX_TYPES[type]?.img;
+  const name = Array.isArray(imgs) ? imgs[Math.floor(Math.random() * imgs.length)] : type;
+  return `${HEX_PATH}/${name}.webp`;
+}
+
+/* -------------------------------------------- */
+/*  Stack                                        */
+/* -------------------------------------------- */
+
+/** Build the face-down stack: Chapter I on top, the highest Chapter at the bottom. */
+function buildStack({ encounter, other, special = false, legend = false }) {
+  const chapters = [...new Set(MAP_TILES.map(t => t.chapter))].sort();
+  const stack = [];
+  for (const ch of chapters) {
+    const pool = MAP_TILES.filter(t => t.chapter === ch && t.id !== START_TILE);
+    const pick = (group, n) => shuffle(pool.filter(t => t.group === group)).slice(0, n);
+    const chosen = [
+      ...pool.filter(t => t.group === "fixed"),
+      // The Church with the Priest is not a standard Encounter tile (Rulebook p. 5).
+      ...pick("encounter", encounter[ch] ?? 0).filter(t => !t.hexes.some(h => h.type === "church")),
+      ...pick("other", other[ch] ?? 0),
+      ...(special ? pool.filter(t => t.group === "special") : []),
+      ...(legend ? pool.filter(t => t.group === "legend") : [])
+    ];
+    stack.push(...shuffle(chosen.map(t => t.id)));
+  }
+  return stack;
+}
+
+/** GM dialog to (re)build the stack of Map tiles. */
+export async function setupMapStack() {
+  if (!game.user.isGM) return ui.notifications.warn("Only the GM can set up the Map.");
+  const row = (group, ch) => {
+    const max = MAP_TILES.filter(t => t.group === group && t.chapter === ch && t.id !== START_TILE && !t.hexes.some(h => h.type === "church")).length;
+    return `<label>${roman(ch)} <input type="number" name="${group}.${ch}" value="${Math.min(DEFAULT_COUNTS[group][ch], max)}" min="0" max="${max}"> <small>/ ${max}</small></label>`;
+  };
+  const content = `<div class="euthia-dialog">
+    <p class="hint">All Fixed Map tiles are used. Choose how many Encounter and Other tiles go into each Chapter (see the Map Setup table of your Scenario). Chapters IV and V are drafts transcribed from photos; their Fixed tiles are not identified yet, so set their counts here.</p>
+    <div class="form-group"><b>Encounter</b> ${row("encounter", 1)} ${row("encounter", 2)} ${row("encounter", 3)} ${row("encounter", 4)} ${row("encounter", 5)}</div>
+    <div class="form-group"><b>Other</b> ${row("other", 1)} ${row("other", 2)} ${row("other", 3)} ${row("other", 4)} ${row("other", 5)}</div>
+    <div class="form-group"><label><input type="checkbox" name="special"> Add the Scenario tiles (Abyss, Ruins)</label></div>
+    <div class="form-group"><label><input type="checkbox" name="legend"> Add the Legend tiles (Chapters IV and V)</label></div>
+  </div>`;
+  const data = await foundry.applications.api.DialogV2.prompt({
+    window: { title: "Set up the Map tile stack" },
+    content,
+    ok: {
+      label: "Shuffle the stack",
+      callback: (event, button) => new foundry.applications.ux.FormDataExtended(button.form).object
+    },
+    rejectClose: false
+  });
+  if (!data) return;
+  const counts = { encounter: {}, other: {} };
+  for (const [k, v] of Object.entries(foundry.utils.expandObject(data))) {
+    if (k in counts) for (const [ch, n] of Object.entries(v)) counts[k][ch] = Number(n) || 0;
+  }
+  const s = getState();
+  s.stack = buildStack({ ...counts, special: !!data.special, legend: !!data.legend });
+  s.revealed = [];
+  await saveState(s);
+  ui.notifications.info(`Map stack ready: ${s.stack.length} tiles face down.`);
+  return s.stack;
+}
+
+export function mapStackInfo() {
+  const s = getState();
+  const byChapter = {};
+  for (const id of s.stack) {
+    const ch = tileById(id)?.chapter;
+    byChapter[ch] = (byChapter[ch] ?? 0) + 1;
+  }
+  return { remaining: s.stack.length, byChapter, next: tileById(s.stack[0])?.chapter };
+}
+
+/* -------------------------------------------- */
+/*  Scene and placement                          */
+/* -------------------------------------------- */
+
+/** Create the Map Scene with the Starting Map tile in the center, then set up the stack. */
+export async function createMapScene() {
+  if (!game.user.isGM) return ui.notifications.warn("Only the GM can create the Map.");
+  const size = 260;
+  const scene = await Scene.implementation.create({
+    name: "Euthia Map",
+    width: 7800,
+    height: 6240,
+    padding: 0,
+    backgroundColor: "#14110d",
+    grid: { type: CONST.GRID_TYPES.HEXODDQ, size, distance: 1, units: "hex", color: "#000000", alpha: 0.15 },
+    tokenVision: false,
+    fog: { exploration: false },
+    flags: { euthia: { map: true } }
+  });
+  await scene.activate();
+  await waitForCanvas(scene);
+  const center = canvas.grid.getCenterPoint({ x: scene.width / 2, y: scene.height / 2 });
+  await placeTile(tileById(START_TILE), center);
+  canvas.animatePan({ x: center.x, y: center.y, scale: 0.6 });
+  await setupMapStack();
+  return scene;
+}
+
+async function waitForCanvas(scene) {
+  for (let i = 0; i < 50 && (canvas.scene?.id !== scene.id || !canvas.ready); i++) {
+    await new Promise(r => setTimeout(r, 100));
+  }
+}
+
+/** Centers of the hexes of a tile, starting from the first hex. Flat-topped hexes. */
+function hexCenters(first, count) {
+  const w = canvas.grid.sizeX;
+  const h = canvas.grid.sizeY;
+  const snap = p => canvas.grid.getCenterPoint(p);
+  const pts = [
+    first,
+    { x: first.x, y: first.y + h },
+    { x: first.x + 0.75 * w, y: first.y + h / 2 },
+    { x: first.x + 0.75 * w, y: first.y + 1.5 * h }
+  ];
+  return pts.slice(0, count).map(snap);
+}
+
+/** Monster level of a hex: explicit number on the hex, else the tile's Chapter (max 3). */
+function hexLevel(tile, hex) {
+  return typeof hex.monster === "number" ? hex.monster : Math.min(tile.chapter, 3);
+}
+
+/** Create Tile documents for a Map tile, with Monster badges. Returns the hex centers. */
+async function placeTile(tile, first) {
+  const w = canvas.grid.sizeX;
+  const h = canvas.grid.sizeY;
+  const centers = hexCenters(canvas.grid.getCenterPoint(first), tile.hexes.length);
+  const docs = [];
+  tile.hexes.forEach((hex, i) => {
+    const level = hexLevel(tile, hex);
+    const c = centers[i];
+    docs.push({
+      texture: { src: hexImg(hex.type) },
+      x: c.x - w / 2, y: c.y - h / 2, width: w, height: h,
+      sort: 0,
+      flags: { euthia: { hex: hex.type, mapTile: tile.id, monster: hex.monster ? level : 0 } }
+    });
+    if (hex.monster) {
+      const b = Math.round(h * 0.3);
+      docs.push({
+        texture: { src: `${HEX_PATH}/monster-${level}.webp` },
+        x: c.x + w * 0.18, y: c.y + h * 0.15, width: b, height: b,
+        sort: 1,
+        flags: { euthia: { monsterBadge: level, mapTile: tile.id } }
+      });
+    }
+  });
+  await canvas.scene.createEmbeddedDocuments("Tile", docs);
+  return centers;
+}
+
+/** Wait for a click on the canvas. Resolves to the point, or null if cancelled. */
+function pickPoint() {
+  return new Promise(resolve => {
+    ui.notifications.info("Click the Map where the first hex of the new tile goes. Right-click or Esc cancels.");
+    const done = value => {
+      canvas.stage.off("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey, true);
+      resolve(value);
+    };
+    const onDown = ev => done(ev.button === 2 ? null : { ...canvas.mousePosition });
+    const onKey = ev => { if (ev.key === "Escape") done(null); };
+    canvas.stage.on("pointerdown", onDown);
+    document.addEventListener("keydown", onKey, true);
+  });
+}
+
+/** Reveal the top Map tile, post it to chat and let the GM click where it goes. */
+export async function revealMapTile() {
+  if (!game.user.isGM) return ui.notifications.warn("Only the GM can reveal Map tiles.");
+  const s = getState();
+  if (!s.stack.length) return ui.notifications.warn("The stack of Map tiles is empty.");
+  if (!canvas.scene?.getFlag("euthia", "map")) ui.notifications.warn("Open the Euthia Map scene first.");
+  const id = s.stack.shift();
+  s.revealed.push(id);
+  await saveState(s);
+  const tile = tileById(id);
+  const point = await pickPoint();
+  let centers = [];
+  if (point) centers = await placeTile(tile, point);
+  else ui.notifications.info("Tile not placed. Use the chat card to place it later.");
+  await postTileCard(tile, centers, s.stack.length);
+}
+
+/** Place an already revealed tile again (button on its chat card). */
+async function placeAgain(id, messageId) {
+  const tile = tileById(id);
+  const point = await pickPoint();
+  if (!point) return;
+  const centers = await placeTile(tile, point);
+  const msg = game.messages.get(messageId);
+  if (msg) await msg.update({ content: tileCardHTML(tile, centers, msg.getFlag("euthia", "remaining")) });
+}
+
+function encounterText(type) {
+  const t = HEX_TYPES[type];
+  const solo = ["solo", "coop"].includes(game.settings.get("euthia", "gameMode"));
+  const players = Number(game.settings.get("euthia", "players")) || 1;
+  let text;
+  if (solo && t.witch) text = "Use the Solo Witch cards: shuffle, remove 2 at random, reveal the top 2.";
+  else if (solo) text = `Take all ${t.label} cards, shuffle, remove 4 at random, reveal the top 2.`;
+  else text = `Take ${players + 2} random ${t.label} cards as the Encounter deck and reveal the top 2.`;
+  if (t.rewards && !(solo && t.witch)) text += " Shuffle its Reward tiles face down nearby.";
+  return text;
+}
+
+function tileCardHTML(tile, centers, remaining) {
+  const rows = tile.hexes.map((hex, i) => {
+    const level = hexLevel(tile, hex);
+    const t = HEX_TYPES[hex.type] ?? { label: hex.type };
+    const c = centers[i];
+    const note = t.encounter ? encounterText(hex.type) : (t.note ?? "");
+    const draw = hex.monster
+      ? `<button type="button" data-map-action="drawMonster" data-level="${level}" ${c ? `data-x="${Math.round(c.x)}" data-y="${Math.round(c.y)}"` : ""}><i class="fa-solid fa-skull"></i> Draw Level ${level} Monster</button>`
+      : "";
+    return `<li><img src="${HEX_PATH}/${HEX_TYPES[hex.type]?.img ? "empty-1" : hex.type}.webp">
+      <div><b>${t.encounter ? "Encounter: " : ""}${t.label}</b>${hex.monster ? ` <span class="euthia-tag">Monster ${level}</span>` : ""}
+      ${hex.loot ? `<div class="euthia-note">Loot: ${hex.loot}</div>` : ""}${note ? `<div class="euthia-note">${note}</div>` : ""}${draw}</div></li>`;
+  }).join("");
+  const place = centers.length ? "" : `<button type="button" data-map-action="place" data-tile="${tile.id}"><i class="fa-solid fa-map-pin"></i> Place on the Map</button>`;
+  return `<div class="euthia-card euthia-map-card">
+    <h3>Map tile revealed</h3>
+    <div class="euthia-target">Chapter ${roman(tile.chapter)} · ${MAP_GROUPS[tile.group]} tile · ${remaining} left in the stack</div>
+    <ul class="euthia-hexes">${rows}</ul>${place}</div>`;
+}
+
+async function postTileCard(tile, centers, remaining) {
+  return ChatMessage.create({
+    content: tileCardHTML(tile, centers, remaining),
+    speaker: { alias: "Euthia" },
+    flags: { euthia: { mapTile: tile.id, remaining } }
+  });
+}
+
+/* -------------------------------------------- */
+/*  Monsters                                     */
+/* -------------------------------------------- */
+
+/** Draw the top card of the Monster deck of a level; optionally put its token on the Map. */
+export async function drawMonster(level, point = null) {
+  if (!game.user.isGM) return callGM("drawMonster", level, point);
+  const pack = game.packs.get(MONSTER_PACK);
+  if (!pack) return ui.notifications.warn("The Euthia Monsters compendium is missing.");
+  const s = getState();
+  let deck = s.monsterDecks[level] ?? [];
+  if (!deck.length) {
+    const index = await pack.getIndex({ fields: ["system.level", "system.elite"] });
+    deck = shuffle(index.filter(e => e.type === "monster" && Number(e.system?.level) === Number(level) && !e.system?.elite).map(e => e._id));
+    if (!deck.length) return ui.notifications.warn(`No Level ${level} Monsters in the compendium.`);
+  }
+  const id = deck.shift();
+  s.monsterDecks[level] = deck;
+  await saveState(s);
+  const actor = await game.actors.importFromCompendium(pack, id, {}, { renderSheet: false });
+  if (point && canvas.scene) {
+    const td = await actor.getTokenDocument({ x: point.x - canvas.grid.sizeX / 2, y: point.y - canvas.grid.sizeY / 2 });
+    await canvas.scene.createEmbeddedDocuments("Token", [td.toObject()]);
+  }
+  await ChatMessage.create({
+    speaker: { alias: "Euthia" },
+    content: `<div class="euthia-card euthia-map-card"><h3>Level ${level} Monster: ${actor.name}</h3>
+      <img class="euthia-card-art" src="${actor.img}"><div class="euthia-note">${actor.system.reward ? `Reward: ${actor.system.reward}` : ""}</div>
+      <button type="button" data-map-action="openActor" data-uuid="${actor.uuid}"><i class="fa-solid fa-book-open"></i> Open the Monster sheet</button></div>`
+  });
+  return actor;
+}
+
+/** Reveal the top Bounty (Elite Monster) of a level. */
+export async function drawElite(level) {
+  if (!game.user.isGM) return ui.notifications.warn("Only the GM can reveal Bounties.");
+  const pack = game.packs.get(MONSTER_PACK);
+  if (!pack) return;
+  const index = await pack.getIndex({ fields: ["system.level", "system.elite"] });
+  const s = getState();
+  const key = `elite${level}`;
+  let deck = s.monsterDecks[key] ?? [];
+  if (!deck.length) deck = shuffle(index.filter(e => e.system?.elite && Number(e.system?.level) === Number(level)).map(e => e._id));
+  if (!deck.length) return ui.notifications.warn(`No Level ${level} Elite Monsters in the compendium.`);
+  const id = deck.shift();
+  s.monsterDecks[key] = deck;
+  await saveState(s);
+  const actor = await game.actors.importFromCompendium(pack, id, {}, { renderSheet: true });
+  await ChatMessage.create({
+    speaker: { alias: "Euthia" },
+    content: `<div class="euthia-card euthia-map-card"><h3>Bounty revealed: ${actor.name}</h3><img class="euthia-card-art" src="${actor.img}">
+      <div class="euthia-note">${actor.system.lair ? `Lair: ${actor.system.lair}. ` : ""}${actor.system.reward ? `Reward: ${actor.system.reward}` : ""}</div></div>`
+  });
+  return actor;
+}
+
+/* -------------------------------------------- */
+/*  Hooks                                        */
+/* -------------------------------------------- */
+
+function onRenderMessage(message, html) {
+  const root = html instanceof HTMLElement ? html : html[0];
+  root?.querySelectorAll(".euthia-map-card [data-map-action]").forEach(btn => {
+    btn.addEventListener("click", async ev => {
+      ev.preventDefault();
+      const d = btn.dataset;
+      if (d.mapAction === "openActor") return (await fromUuid(d.uuid))?.sheet.render(true);
+      if (!game.user.isGM) return ui.notifications.warn("Only the GM can do this.");
+      if (d.mapAction === "place") return placeAgain(d.tile, message.id);
+      if (d.mapAction === "drawMonster") {
+        btn.disabled = true;
+        const point = d.x ? { x: Number(d.x), y: Number(d.y) } : null;
+        return drawMonster(Number(d.level), point);
+      }
+    });
+  });
+}
+
+function addControls(controls) {
+  try {
+    const tiles = controls.tiles ?? (Array.isArray(controls) ? controls.find(c => c.name === "tiles") : null);
+    if (!tiles || !game.user.isGM) return;
+    const tools = {
+      euthiaReveal: { name: "euthiaReveal", title: "Reveal the next Map tile", icon: "fa-solid fa-map", button: true, order: 90, onChange: () => revealMapTile() },
+      euthiaStack: { name: "euthiaStack", title: "Set up the Map tile stack", icon: "fa-solid fa-layer-group", button: true, order: 91, onChange: () => setupMapStack() }
+    };
+    if (Array.isArray(tiles.tools)) tiles.tools.push(...Object.values(tools));
+    else Object.assign(tiles.tools, tools);
+  } catch (err) {
+    console.warn("Euthia | Could not add Map controls", err);
+  }
+}
+
+export function registerMap() {
+  game.settings.register("euthia", KEY, { scope: "world", config: false, type: Object, default: {} });
+  registerGMHandler("drawMonster", drawMonster);
+  Hooks.on("renderChatMessageHTML", onRenderMessage);
+  Hooks.on("getSceneControlButtons", addControls);
+}
