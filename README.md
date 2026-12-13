@@ -1,6 +1,6 @@
 # Euthia: Torment of Resurrection — Foundry VTT system
 
-Version 0.4.14. Unofficial, for personal use. Built for Foundry VTT v13/v14.
+Version 0.4.15. Unofficial, for personal use. Built for Foundry VTT v13/v14.
 
 ## Installation
 
@@ -45,7 +45,7 @@ Range effects on Monster cards use this format: `3-5:3 heal2; 6-9:4 S; 10+:5 cur
 
 Run the **Set up the table** macro (or the castle button in the Tiles toolbar) as GM. Pick up to 4 Heroes and the system builds a new scene, "Euthia Table":
 
-- the Map area in the middle, with the Church tile and the Hero tokens on its central space;
+- the Map area in the middle, with the Church tile and the Hero tokens (the round portraits with the Hero's name) on its central space. Heroes imported from the compendium also use these portraits as their token;
 - the rules summary (reference sheets) on the left;
 - the Scenario / Trade Board at the top, with 4 Merchant, 4 Alchemist and 4 Dragonslayer tiles dealt from shuffled shop decks;
 - the Shii Intervention card at the top right, with a Battle area beside it;

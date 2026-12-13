@@ -187,11 +187,16 @@ export async function setupTable() {
   const start = scene.getFlag("euthia", "start");
   if (start) {
     const g = canvas.grid.sizeX;
-    const offsets = [[-0.22, -0.18], [0.22, -0.18], [-0.22, 0.18], [0.22, 0.18]];
+    const offsets = [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]];
+    const S = 0.5; // four Heroes share the Church's central space
     const tokens = [];
     for (const [i, actor] of heroes.entries()) {
       const [ox, oy] = offsets[i] ?? [0, 0];
-      const td = await actor.getTokenDocument({ x: start.x + ox * g - g / 2, y: start.y + oy * g - g / 2 });
+      const data = { x: start.x + (ox - S / 2) * g, y: start.y + (oy - S / 2) * g, width: S, height: S };
+      // The round portrait token with the Hero's name, from the old table.
+      const key = actor.system?.hero;
+      if (key) data["texture.src"] = `systems/euthia/assets/heroes/token-${key}.webp`;
+      const td = await actor.getTokenDocument(foundry.utils.expandObject(data));
       tokens.push(td.toObject());
     }
     if (tokens.length) await scene.createEmbeddedDocuments("Token", tokens);
