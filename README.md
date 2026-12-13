@@ -1,6 +1,6 @@
 # Euthia: Torment of Resurrection — Foundry VTT system
 
-Version 0.4.6. Unofficial, for personal use. Built for Foundry VTT v13/v14.
+Version 0.4.7. Unofficial, for personal use. Built for Foundry VTT v13/v14.
 
 ## Installation
 
