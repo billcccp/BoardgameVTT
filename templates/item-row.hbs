@@ -1,0 +1,27 @@
+<li class="euthia-item {{#if exhausted}}exhausted{{/if}} {{#if inactive}}inactive{{/if}} {{#unless inPlay}}not-in-play{{/unless}}" data-item-id="{{id}}">
+  <img src="{{img}}" data-action="editItem" title="Open">
+  <div class="euthia-item-main">
+    <div class="euthia-item-name">
+      <a data-action="editItem">{{name}}</a>
+      <small class="euthia-item-type">{{typeLabel}}{{#if timing}} · {{timing}}{{/if}}{{#if reputation}} · Rep {{reputation}}{{/if}}{{#if players}} · {{players}}{{/if}}</small>
+    </div>
+    <div class="euthia-item-tags">
+      {{#if health}}<span class="tag health">♥ {{health}}</span>{{/if}}
+      {{#if sacks}}<span class="tag">Sack {{sacks}}</span>{{/if}}
+      {{#if necro}}<span class="tag necro">Necro {{necro}}</span>{{/if}}
+      {{#if condition}}<span class="tag">Set {{condition}}+</span>{{/if}}
+      {{#if cost}}<span class="tag gold">{{cost}} Gold</span>{{/if}}
+      {{#if ranges}}<span class="tag ranges">{{{ranges}}}</span>{{/if}}
+      {{#each sockets}}<span class="tag socket {{#unless active}}inactive{{/unless}}" title="{{name}}"><img src="{{img}}"></span>{{/each}}
+    </div>
+  </div>
+  <div class="euthia-item-controls">
+    {{#if canAttack}}<button type="button" data-action="attack" title="Attack"><i class="fa-solid fa-khanda"></i></button>{{/if}}
+    {{#if train}}<button type="button" data-action="train" title="Train / Buy"><i class="fa-solid fa-graduation-cap"></i></button>{{/if}}
+    <button type="button" data-action="useItem" title="Use / exhaust / ready"><i class="fa-solid fa-hand-sparkles"></i></button>
+    <select class="euthia-loc" data-item-id="{{id}}" title="Move to">
+      {{#each locOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+    <button type="button" data-action="deleteItem" title="Remove"><i class="fa-solid fa-trash"></i></button>
+  </div>
+</li>

@@ -1,0 +1,20 @@
+{
+  "TYPES": {
+    "Actor": {
+      "hero": "Hero",
+      "monster": "Monster",
+      "piece": "Game Piece"
+    },
+    "Item": {
+      "ability": "Ability (Hero tile)",
+      "weapon": "Weapon / Shield",
+      "armor": "Armor",
+      "jewelry": "Jewelry",
+      "consumable": "Consumable",
+      "gem": "Gem",
+      "essence": "Essence",
+      "resource": "Natural Resource",
+      "quest": "Quest / Trophy"
+    }
+  }
+}
