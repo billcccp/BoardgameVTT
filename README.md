@@ -1,15 +1,23 @@
 # Euthia: Torment of Resurrection — Foundry VTT system
 
-Version 0.3.1. Unofficial, for personal use. Built for Foundry VTT v13/v14.
+Version 0.4.5. Unofficial, for personal use. Built for Foundry VTT v13/v14.
 
 ## Installation
 
-1. Copy this `euthia-system` folder into Foundry's data folder under `Data/systems/` and rename it to **`euthia`** (the folder name must match the `id` in system.json).
-   - Windows, usually: `%LOCALAPPDATA%\FoundryVTT\Data\systems\euthia`
-   - If you installed version 0.1.0 before, delete the old `euthia` folder first and copy this one in its place.
-2. Restart Foundry. The system appears under **Game Systems**.
-3. Create a **new world** with the Euthia system. Your existing D&D 5e world is untouched.
-4. In **Configure Settings → System Settings**, set **Game mode** (Solo is the default) and **Number of players**.
+**By Manifest URL (recommended).** In Foundry, open **Game Systems → Install System**, paste this into **Manifest URL** and press **Install**:
+
+```
+https://raw.githubusercontent.com/billcccp/boardgamevtt/claude/project-thread-7k9ne4/system.json
+```
+
+Foundry then offers new versions under **Game Systems → Update**.
+
+**By hand.** Copy the system files into Foundry's data folder under `Data/systems/euthia` (the folder name must match the `id` in system.json; on Windows usually `%LOCALAPPDATA%\FoundryVTT\Data\systems\euthia`) and restart Foundry.
+
+Then:
+
+1. Create a **new world** with the Euthia system. Your existing D&D 5e world is untouched.
+2. In **Configure Settings → System Settings**, set **Game mode** (Solo is the default) and **Number of players**.
 
 ## Compendiums
 
@@ -18,6 +26,7 @@ Version 0.3.1. Unofficial, for personal use. Built for Foundry VTT v13/v14.
 - **Euthia Gems, Essences & Potions**: 8 Gems, 4 Essences and the Healing Potion.
 - **Euthia Monsters**: all 40 Level 1–3 Monster cards (two copies of each Monster, one per Reward) and the 20 Elite Monsters with their Bounty card, Reward, Immunity and range effects.
 - **Euthia Tables**: the 40 roll tables from the original D&D-based world (Treasures, Encounters, Mining, Places of Trade, Silver/Gold cards, Monsters, Map tiles), in 8 folders. Their cover images point to the `Euthia/` folder in your Foundry Data, as before.
+- **Euthia Game Pieces**: the game pieces from the original world as simple Actors (image, quantity and notes).
 - **Euthia Macros**: one-click macros for the Map, Monster draws, Bounties and New round. Drag them to your hotbar.
 
 ## The Map
@@ -44,17 +53,11 @@ Macros: `game.euthia.newRound()`, `game.euthia.resetSolo()`, `game.euthia.cacheC
 
 ## Known limits
 
-- The Map tiles come from your own tables in the old world: Chapters I–III only. Chapters IV and V are not in yet. The exact position of each hex inside a tile is approximate (always a triangle, or a rhombus for 4-hex tiles), and the Monster level on a tile is assumed to equal its Chapter.
+- Map Chapters I–III come from your own tables in the old world. Chapters IV and V were transcribed from photos of the tiles and the Scenario Book and are marked as drafts. The Mine hex is assumed to gather a Cave Natural Resource.
+- The exact position of each hex inside a tile is approximate (always a triangle, or a rhombus for 4-hex tiles), except the Church, which is its own 3-hex tile.
 - Hoxir's minion summoning is not automated. The sheet shows his total Necromancy.
 - Tile values were read from the scans by eye. Check them against the physical tiles if something looks off. The Healing Potion's heal of 3 is a guess.
-- The Monster compendium is not built yet.
 
-## Install by Manifest URL
+## Publishing a new version
 
-In Foundry: *Game Systems → Install System*, paste this into **Manifest URL** and press **Install**:
-
-```
-https://raw.githubusercontent.com/billcccp/boardgamevtt/claude/project-thread-7k9ne4/system.json
-```
-
-`dist/euthia.zip` is the installable package; rebuild it (zip the repo without `.git/` and `dist/`) whenever `version` in `system.json` goes up.
+`dist/euthia.zip` is the installable package. Raise `version` in `system.json`, rebuild the zip (the repo without `.git/` and `dist/`) and push: Foundry picks up the update from the manifest.

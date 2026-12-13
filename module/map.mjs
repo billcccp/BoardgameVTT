@@ -172,12 +172,23 @@ async function placeTile(tile, first) {
   const h = canvas.grid.sizeY;
   const centers = hexCenters(canvas.grid.getCenterPoint(first), tile.hexes.length);
   const docs = [];
+  // Tiles with one picture for the whole tile (the 3-hex Church tile): draw it once over the hexes.
+  if (tile.art) {
+    const c0 = centers[0];
+    docs.push({
+      texture: { src: `${HEX_PATH}/${tile.art}.webp` },
+      x: c0.x - w / 2, y: c0.y - h / 2, width: 1.75 * w, height: 2 * h,
+      sort: 0,
+      flags: { euthia: { mapTile: tile.id, tileArt: true } }
+    });
+  }
   tile.hexes.forEach((hex, i) => {
     const level = hexLevel(tile, hex);
     const c = centers[i];
     docs.push({
       texture: { src: hexImg(hex.type) },
       x: c.x - w / 2, y: c.y - h / 2, width: w, height: h,
+      alpha: tile.art ? 0 : 1, hidden: !!tile.art,
       sort: 0,
       flags: { euthia: { hex: hex.type, mapTile: tile.id, monster: hex.monster ? level : 0 } }
     });
