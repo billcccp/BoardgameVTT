@@ -47,17 +47,20 @@ function hexImg(type) {
 /*  Stack                                        */
 /* -------------------------------------------- */
 
+/** Tiles with the Church (the Starting tile and the Church with the Priest). */
+const isChurchTile = t => t.center === "church" || t.hexes.some(h => h.type === "church");
+
 /** Build the face-down stack: Chapter I on top, the highest Chapter at the bottom. */
 function buildStack({ encounter, other, special = false, legend = false }) {
   const chapters = [...new Set(MAP_TILES.map(t => t.chapter))].sort();
   const stack = [];
   for (const ch of chapters) {
     const pool = MAP_TILES.filter(t => t.chapter === ch && t.id !== START_TILE);
-    const pick = (group, n) => shuffle(pool.filter(t => t.group === group)).slice(0, n);
+    const pick = (group, n) => shuffle(pool.filter(t => t.group === group && !isChurchTile(t))).slice(0, n);
     const chosen = [
       ...pool.filter(t => t.group === "fixed"),
       // The Church with the Priest is not a standard Encounter tile (Rulebook p. 5).
-      ...pick("encounter", encounter[ch] ?? 0).filter(t => !t.hexes.some(h => h.type === "church")),
+      ...pick("encounter", encounter[ch] ?? 0),
       ...pick("other", other[ch] ?? 0),
       ...(special ? pool.filter(t => t.group === "special") : []),
       ...(legend ? pool.filter(t => t.group === "legend") : [])
@@ -71,7 +74,7 @@ function buildStack({ encounter, other, special = false, legend = false }) {
 export async function setupMapStack() {
   if (!game.user.isGM) return ui.notifications.warn("Only the GM can set up the Map.");
   const row = (group, ch) => {
-    const max = MAP_TILES.filter(t => t.group === group && t.chapter === ch && t.id !== START_TILE && !t.hexes.some(h => h.type === "church")).length;
+    const max = MAP_TILES.filter(t => t.group === group && t.chapter === ch && t.id !== START_TILE && !isChurchTile(t)).length;
     return `<label>${roman(ch)} <input type="number" name="${group}.${ch}" value="${Math.min(DEFAULT_COUNTS[group][ch], max)}" min="0" max="${max}"> <small>/ ${max}</small></label>`;
   };
   const content = `<div class="euthia-dialog">
@@ -135,8 +138,9 @@ export async function createMapScene() {
   await scene.activate();
   await waitForCanvas(scene);
   const center = canvas.grid.getCenterPoint({ x: scene.width / 2, y: scene.height / 2 });
-  await placeTile(tileById(START_TILE), center);
-  canvas.animatePan({ x: center.x, y: center.y, scale: 0.6 });
+  const startCenters = await placeTile(tileById(START_TILE), center);
+  const start = centerPoint(startCenters);
+  canvas.animatePan({ x: start.x, y: start.y, scale: 0.6 });
   await setupMapStack();
   return scene;
 }
@@ -203,8 +207,28 @@ async function placeTile(tile, first) {
       });
     }
   });
+  // Central space: where the 3 hexes meet. Only reachable after the 3 hexes around it are cleared
+  // (the Church of the Starting tile is where the Heroes begin).
+  if (tile.center && centers.length >= 3) {
+    const cp = centerPoint(centers);
+    if (!tile.art) {
+      const d = Math.round(w * 0.62);
+      docs.push({
+        texture: { src: hexImg(tile.center) },
+        x: cp.x - d / 2, y: cp.y - (d * 2 / Math.sqrt(3)) / 2, width: d, height: Math.round(d * 2 / Math.sqrt(3)),
+        sort: 2,
+        flags: { euthia: { center: tile.center, mapTile: tile.id } }
+      });
+    }
+  }
   await canvas.scene.createEmbeddedDocuments("Tile", docs);
   return centers;
+}
+
+/** The point where the first 3 hexes of a tile meet (the tile's central space). */
+function centerPoint(centers) {
+  const [a, b, c] = centers;
+  return { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3 };
 }
 
 /** True when the scene uses a row hex grid. Euthia is played on pointy-topped hexes. */
@@ -294,7 +318,7 @@ function encounterText(type) {
 }
 
 function tileCardHTML(tile, centers, remaining) {
-  const rows = tile.hexes.map((hex, i) => {
+  let rows = tile.hexes.map((hex, i) => {
     const level = hexLevel(tile, hex);
     const t = HEX_TYPES[hex.type] ?? { label: hex.type };
     const c = centers[i];
@@ -306,6 +330,14 @@ function tileCardHTML(tile, centers, remaining) {
       <div><b>${t.encounter ? "Encounter: " : ""}${t.label}</b>${hex.monster ? ` <span class="euthia-tag">Monster ${level}</span>` : ""}
       ${hex.loot ? `<div class="euthia-note">Loot: ${hex.loot}</div>` : ""}${note ? `<div class="euthia-note">${note}</div>` : ""}${draw}</div></li>`;
   }).join("");
+  if (tile.center) {
+    const t = HEX_TYPES[tile.center] ?? { label: tile.center };
+    const note = tile.id === START_TILE
+      ? "Central space: the Heroes start here."
+      : "Central space: a Hero can enter it only after all 3 hexes around it are cleared.";
+    rows = `<li><img src="${HEX_PATH}/${tile.center}.webp"><div><b>${t.encounter ? "Encounter: " : ""}${t.label}</b> <span class="euthia-tag">Center</span>
+      <div class="euthia-note">${note}</div>${t.encounter ? `<div class="euthia-note">${encounterText(tile.center)}</div>` : (t.note && tile.center !== "church" ? `<div class="euthia-note">${t.note}</div>` : "")}</div></li>` + rows;
+  }
   const place = centers.length ? "" : `<button type="button" data-map-action="place" data-tile="${tile.id}"><i class="fa-solid fa-map-pin"></i> Place on the Map</button>`;
   return `<div class="euthia-card euthia-map-card">
     <h3>Map tile revealed</h3>
