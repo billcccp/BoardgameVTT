@@ -1,6 +1,6 @@
 # Euthia: Torment of Resurrection — Foundry VTT system
 
-Version 0.4.7. Unofficial, for personal use. Built for Foundry VTT v13/v14.
+Version 0.4.8. Unofficial, for personal use. Built for Foundry VTT v13/v14.
 
 ## Installation
 
@@ -36,7 +36,7 @@ Then:
 3. When a Hero reaches the edge of the Map, press **Reveal Map tile** (macro, or the map button in the Tiles toolbar) and click the hex where the first hex of the new tile goes. The tile is placed and a chat card lists its hexes, Encounter setup and Elemental reminders.
 4. Hexes with a Monster get a badge with the Monster level. The chat card has a **Draw Level N Monster** button: it draws the top card of that Monster deck, imports the Monster and puts its token on the hex.
 5. Tiles are ordinary Foundry Tiles: select several and drag them if you want to adjust the layout.
-6. Euthia uses flat-topped hexes (Hexagonal Columns). New scenes get this grid by default. For a scene that still has a square grid, press **Change this scene to a hex grid** in the Tiles toolbar, or open Configure Scene > Grid and pick Hexagonal Columns (Odd). The Euthia Map uses a grid size of 260 px; every hex picture is drawn at exactly one grid hex.
+6. Euthia uses pointy-topped hexes (Hexagonal Rows): each Map tile is 1 hex on top and 2 hexes below it. New scenes get this grid by default. For a scene with another grid, press **Change this scene to a hex grid** in the Tiles toolbar, or open Configure Scene > Grid and pick Hexagonal Rows (Odd). The Euthia Map uses a grid size of 260 px; every hex picture fills exactly one grid hex.
 
 Range effects on Monster cards use this format: `3-5:3 heal2; 6-9:4 S; 10+:5 curse3; 12+:death`. S / G means the Monster draws a Silver / Gold card (in Solo it goes to the cache), heal N heals the Monster, curse N is a Hero Roll penalty until the next Monster Attack Phase, and death kills the Hero.
 

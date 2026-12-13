@@ -127,7 +127,7 @@ export async function createMapScene() {
     height: 6240,
     padding: 0,
     backgroundColor: "#14110d",
-    grid: { type: CONST.GRID_TYPES.HEXODDQ, size, distance: 1, units: "hex", color: "#000000", alpha: 0.15 },
+    grid: { type: CONST.GRID_TYPES.HEXODDR, size, distance: 1, units: "hex", color: "#000000", alpha: 0.15 },
     tokenVision: false,
     fog: { exploration: false },
     flags: { euthia: { map: true } }
@@ -147,16 +147,17 @@ async function waitForCanvas(scene) {
   }
 }
 
-/** Centers of the hexes of a tile, starting from the first hex. Flat-topped hexes. */
+/** Centers of the hexes of a tile, starting from the first hex. Pointy-topped hexes:
+ *  a Map tile has 1 hex on top and 2 hexes below it (a 4th hex, if any, goes under those two). */
 function hexCenters(first, count) {
   const w = canvas.grid.sizeX;
   const h = canvas.grid.sizeY;
   const snap = p => canvas.grid.getCenterPoint(p);
   const pts = [
     first,
-    { x: first.x, y: first.y + h },
-    { x: first.x + 0.75 * w, y: first.y + h / 2 },
-    { x: first.x + 0.75 * w, y: first.y + 1.5 * h }
+    { x: first.x - w / 2, y: first.y + 0.75 * h },
+    { x: first.x + w / 2, y: first.y + 0.75 * h },
+    { x: first.x, y: first.y + 1.5 * h }
   ];
   return pts.slice(0, count).map(snap);
 }
@@ -177,7 +178,7 @@ async function placeTile(tile, first) {
     const c0 = centers[0];
     docs.push({
       texture: { src: `${HEX_PATH}/${tile.art}.webp` },
-      x: c0.x - w / 2, y: c0.y - h / 2, width: 1.75 * w, height: 2 * h,
+      x: c0.x - w, y: c0.y - h / 2, width: 2 * w, height: 1.75 * h,
       sort: 0,
       flags: { euthia: { mapTile: tile.id, tileArt: true } }
     });
@@ -206,18 +207,18 @@ async function placeTile(tile, first) {
   return centers;
 }
 
-/** True when the scene uses a hex grid. Euthia is played on flat-topped hexes. */
+/** True when the scene uses a row hex grid. Euthia is played on pointy-topped hexes. */
 function isHexScene(scene = canvas.scene) {
   const t = scene?.grid?.type;
-  return t === CONST.GRID_TYPES.HEXODDQ || t === CONST.GRID_TYPES.HEXEVENQ;
+  return t === CONST.GRID_TYPES.HEXODDR || t === CONST.GRID_TYPES.HEXEVENR;
 }
 
-/** Switch a scene to the Euthia hex grid (flat-topped columns). */
+/** Switch a scene to the Euthia hex grid (pointy-topped rows). */
 export async function makeSceneHex(scene = canvas.scene) {
   if (!scene) return ui.notifications.warn("Open a scene first.");
   if (!game.user.isGM) return ui.notifications.warn("Only the GM can change the grid.");
   const size = Math.max(scene.grid.size ?? 100, 100);
-  await scene.update({ grid: { type: CONST.GRID_TYPES.HEXODDQ, size, distance: 1, units: "hex" } });
+  await scene.update({ grid: { type: CONST.GRID_TYPES.HEXODDR, size, distance: 1, units: "hex" } });
   ui.notifications.info(`${scene.name}: grid changed to hexagons.`);
   return true;
 }
@@ -227,7 +228,7 @@ async function ensureHexScene() {
   if (!canvas.scene || isHexScene()) return true;
   const ok = await foundry.applications.api.DialogV2.confirm({
     window: { title: "Euthia: hex grid" },
-    content: `<p>The scene <strong>${canvas.scene.name}</strong> uses a square grid, but Euthia is played on hexagons.</p><p>Change this scene to a hex grid now?</p>`
+    content: `<p>The scene <strong>${canvas.scene.name}</strong> does not use the Euthia grid (pointy-topped hexagons).</p><p>Change this scene to that grid now?</p>`
   });
   if (!ok) return false;
   await makeSceneHex();
@@ -422,6 +423,6 @@ export function registerMap() {
   // New scenes default to the Euthia hex grid unless a grid type was chosen.
   Hooks.on("preCreateScene", (doc, data) => {
     if (foundry.utils.hasProperty(data, "grid.type")) return;
-    doc.updateSource({ "grid.type": CONST.GRID_TYPES.HEXODDQ, "grid.distance": 1, "grid.units": "hex" });
+    doc.updateSource({ "grid.type": CONST.GRID_TYPES.HEXODDR, "grid.distance": 1, "grid.units": "hex" });
   });
 }
