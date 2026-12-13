@@ -130,7 +130,7 @@ export async function createMapScene() {
     height: 6240,
     padding: 0,
     backgroundColor: "#14110d",
-    grid: { type: CONST.GRID_TYPES.HEXODDR, size, distance: 1, units: "hex", color: "#000000", alpha: 0.15 },
+    grid: { type: CONST.GRID_TYPES.HEXEVENR, size, distance: 1, units: "hex", color: "#000000", alpha: 0.15 },
     tokenVision: false,
     fog: { exploration: false },
     flags: { euthia: { map: true } }
@@ -231,10 +231,10 @@ function centerPoint(centers) {
   return { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3 };
 }
 
-/** True when the scene uses a row hex grid. Euthia is played on pointy-topped hexes. */
+/** True when the scene uses the Euthia grid (Hexagonal Rows - Even). Euthia is played on pointy-topped hexes. */
 function isHexScene(scene = canvas.scene) {
   const t = scene?.grid?.type;
-  return t === CONST.GRID_TYPES.HEXODDR || t === CONST.GRID_TYPES.HEXEVENR;
+  return t === CONST.GRID_TYPES.HEXEVENR;
 }
 
 /** Switch a scene to the Euthia hex grid (pointy-topped rows). */
@@ -242,8 +242,8 @@ export async function makeSceneHex(scene = canvas.scene) {
   if (!scene) return ui.notifications.warn("Open a scene first.");
   if (!game.user.isGM) return ui.notifications.warn("Only the GM can change the grid.");
   const size = Math.max(scene.grid.size ?? 100, 100);
-  await scene.update({ grid: { type: CONST.GRID_TYPES.HEXODDR, size, distance: 1, units: "hex" } });
-  ui.notifications.info(`${scene.name}: grid changed to hexagons.`);
+  await scene.update({ grid: { type: CONST.GRID_TYPES.HEXEVENR, size, distance: 1, units: "hex" } });
+  ui.notifications.info(`${scene.name}: grid changed to Hexagonal Rows - Even.`);
   return true;
 }
 
@@ -252,7 +252,7 @@ async function ensureHexScene() {
   if (!canvas.scene || isHexScene()) return true;
   const ok = await foundry.applications.api.DialogV2.confirm({
     window: { title: "Euthia: hex grid" },
-    content: `<p>The scene <strong>${canvas.scene.name}</strong> does not use the Euthia grid (pointy-topped hexagons).</p><p>Change this scene to that grid now?</p>`
+    content: `<p>The scene <strong>${canvas.scene.name}</strong> does not use the Euthia grid (Hexagonal Rows - Even).</p><p>Change this scene to that grid now?</p>`
   });
   if (!ok) return false;
   await makeSceneHex();
@@ -455,6 +455,6 @@ export function registerMap() {
   // New scenes default to the Euthia hex grid unless a grid type was chosen.
   Hooks.on("preCreateScene", (doc, data) => {
     if (foundry.utils.hasProperty(data, "grid.type")) return;
-    doc.updateSource({ "grid.type": CONST.GRID_TYPES.HEXODDR, "grid.distance": 1, "grid.units": "hex" });
+    doc.updateSource({ "grid.type": CONST.GRID_TYPES.HEXEVENR, "grid.distance": 1, "grid.units": "hex" });
   });
 }
