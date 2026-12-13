@@ -186,7 +186,7 @@ async function placeTile(tile, first) {
     const level = hexLevel(tile, hex);
     const c = centers[i];
     docs.push({
-      texture: { src: hexImg(hex.type) },
+      texture: { src: hex.img ? `${HEX_PATH}/${hex.img}.webp` : hexImg(hex.type) },
       x: c.x - w / 2, y: c.y - h / 2, width: w, height: h,
       alpha: tile.art ? 0 : 1, hidden: !!tile.art,
       sort: 0,
@@ -204,6 +204,35 @@ async function placeTile(tile, first) {
   });
   await canvas.scene.createEmbeddedDocuments("Tile", docs);
   return centers;
+}
+
+/** True when the scene uses a hex grid. Euthia is played on flat-topped hexes. */
+function isHexScene(scene = canvas.scene) {
+  const t = scene?.grid?.type;
+  return t === CONST.GRID_TYPES.HEXODDQ || t === CONST.GRID_TYPES.HEXEVENQ;
+}
+
+/** Switch a scene to the Euthia hex grid (flat-topped columns). */
+export async function makeSceneHex(scene = canvas.scene) {
+  if (!scene) return ui.notifications.warn("Open a scene first.");
+  if (!game.user.isGM) return ui.notifications.warn("Only the GM can change the grid.");
+  const size = Math.max(scene.grid.size ?? 100, 100);
+  await scene.update({ grid: { type: CONST.GRID_TYPES.HEXODDQ, size, distance: 1, units: "hex" } });
+  ui.notifications.info(`${scene.name}: grid changed to hexagons.`);
+  return true;
+}
+
+/** If the open scene has no hex grid, ask the GM to convert it. Returns false if it stays square. */
+async function ensureHexScene() {
+  if (!canvas.scene || isHexScene()) return true;
+  const ok = await foundry.applications.api.DialogV2.confirm({
+    window: { title: "Euthia: hex grid" },
+    content: `<p>The scene <strong>${canvas.scene.name}</strong> uses a square grid, but Euthia is played on hexagons.</p><p>Change this scene to a hex grid now?</p>`
+  });
+  if (!ok) return false;
+  await makeSceneHex();
+  await waitForCanvas(canvas.scene);
+  return true;
 }
 
 /** Wait for a click on the canvas. Resolves to the point, or null if cancelled. */
@@ -228,6 +257,7 @@ export async function revealMapTile() {
   const s = getState();
   if (!s.stack.length) return ui.notifications.warn("The stack of Map tiles is empty.");
   if (!canvas.scene?.getFlag("euthia", "map")) ui.notifications.warn("Open the Euthia Map scene first.");
+  if (!(await ensureHexScene())) return;
   const id = s.stack.shift();
   s.revealed.push(id);
   await saveState(s);
@@ -241,6 +271,7 @@ export async function revealMapTile() {
 
 /** Place an already revealed tile again (button on its chat card). */
 async function placeAgain(id, messageId) {
+  if (!(await ensureHexScene())) return;
   const tile = tileById(id);
   const point = await pickPoint();
   if (!point) return;
@@ -373,6 +404,7 @@ function addControls(controls) {
     if (!tiles || !game.user.isGM) return;
     const tools = {
       euthiaReveal: { name: "euthiaReveal", title: "Reveal the next Map tile", icon: "fa-solid fa-map", button: true, order: 90, onChange: () => revealMapTile() },
+      euthiaHex: { name: "euthiaHex", title: "Change this scene to a hex grid", icon: "fa-solid fa-border-all", button: true, order: 92, onChange: () => makeSceneHex() },
       euthiaStack: { name: "euthiaStack", title: "Set up the Map tile stack", icon: "fa-solid fa-layer-group", button: true, order: 91, onChange: () => setupMapStack() }
     };
     if (Array.isArray(tiles.tools)) tiles.tools.push(...Object.values(tools));
@@ -387,4 +419,9 @@ export function registerMap() {
   registerGMHandler("drawMonster", drawMonster);
   Hooks.on("renderChatMessageHTML", onRenderMessage);
   Hooks.on("getSceneControlButtons", addControls);
+  // New scenes default to the Euthia hex grid unless a grid type was chosen.
+  Hooks.on("preCreateScene", (doc, data) => {
+    if (foundry.utils.hasProperty(data, "grid.type")) return;
+    doc.updateSource({ "grid.type": CONST.GRID_TYPES.HEXODDQ, "grid.distance": 1, "grid.units": "hex" });
+  });
 }

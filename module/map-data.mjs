@@ -54,7 +54,7 @@ export const MAP_GROUPS = { fixed: "Fixed", encounter: "Encounter", other: "Othe
 export const START_TILE = "fixed-1-1";
 
 export const MAP_TILES = [
-  { id: "fixed-1-1", group: "fixed", chapter: 1, art: "church-tile", hexes: [{type: "church", monster: false}, {type: "empty", monster: false}, {type: "portal", monster: false}] },
+  { id: "fixed-1-1", group: "fixed", chapter: 1, hexes: [{type: "church", img: "church-a", monster: false}, {type: "empty", img: "church-b", monster: false}, {type: "portal", img: "church-c", monster: false}] },
   { id: "fixed-1-2", group: "fixed", chapter: 1, hexes: [{type: "mountain", monster: true}, {type: "treasure-1", monster: false}, {type: "empty", monster: true}] },
   { id: "fixed-1-3", group: "fixed", chapter: 1, hexes: [{type: "merchant", monster: true}, {type: "empty", monster: true}, {type: "portal", monster: false}] },
   { id: "fixed-1-4", group: "fixed", chapter: 1, hexes: [{type: "treasure-1", monster: false}, {type: "merchant", monster: true}, {type: "empty", monster: true}] },
@@ -65,7 +65,7 @@ export const MAP_TILES = [
   { id: "fixed-3-2", group: "fixed", chapter: 3, hexes: [{type: "empty", monster: true}, {type: "portal", monster: false}, {type: "alchemist", monster: true}] },
   { id: "fixed-3-3", group: "fixed", chapter: 3, hexes: [{type: "dragonslayer-tower", monster: false}, {type: "empty", monster: false}, {type: "empty", monster: true}, {type: "portal", monster: false}] },
   { id: "encounter-1-1", group: "encounter", chapter: 1, hexes: [{type: "enc-survivor", monster: false}, {type: "treasure-1", monster: true}, {type: "mountain", monster: false}] },
-  { id: "encounter-1-2", group: "encounter", chapter: 1, art: "church-tile-priest", hexes: [{type: "church", monster: false}, {type: "enc-priest", monster: false}, {type: "portal", monster: false}] },
+  { id: "encounter-1-2", group: "encounter", chapter: 1, hexes: [{type: "church", img: "church-priest-a", monster: false}, {type: "enc-priest", img: "church-priest-b", monster: false}, {type: "portal", img: "church-priest-c", monster: false}] },
   { id: "encounter-1-3", group: "encounter", chapter: 1, hexes: [{type: "enc-hunter", monster: false}, {type: "mountain", monster: true}, {type: "empty", monster: true}] },
   { id: "encounter-1-4", group: "encounter", chapter: 1, hexes: [{type: "mountain", monster: true}, {type: "enc-emissary", monster: false}, {type: "treasure-1", monster: false}] },
   { id: "encounter-2-1", group: "encounter", chapter: 2, hexes: [{type: "enc-blacksmith", monster: false}, {type: "mountain", monster: true}, {type: "treasure-1", monster: false}] },
