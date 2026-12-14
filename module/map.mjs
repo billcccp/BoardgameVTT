@@ -178,6 +178,7 @@ async function placeTile(tile, first) {
   const h = canvas.grid.sizeY;
   const centers = hexCenters(canvas.grid.getCenterPoint(first), tile.hexes.length);
   const docs = [];
+  const group = foundry.utils.randomID();
   // Tiles with one picture for the whole tile (the 3-hex Church tile): draw it once over the hexes.
   if (tile.art) {
     const c0 = centers[0];
@@ -199,10 +200,11 @@ async function placeTile(tile, first) {
       flags: { euthia: { hex: hex.type, mapTile: tile.id, monster: hex.monster ? level : 0 } }
     });
     if (hex.monster) {
-      const b = Math.round(h * 0.3);
+      // Badge inside the hex, low and centred, so it never hangs over the hex edge.
+      const b = Math.round(w * 0.32);
       docs.push({
         texture: { src: `${HEX_PATH}/monster-${level}.webp` },
-        x: c.x + w * 0.18, y: c.y + h * 0.15, width: b, height: b,
+        x: c.x - b / 2, y: c.y + h * 0.2 - b / 2, width: b, height: b,
         sort: 1,
         flags: { euthia: { monsterBadge: level, mapTile: tile.id } }
       });
@@ -222,8 +224,40 @@ async function placeTile(tile, first) {
       });
     }
   }
+  // Every piece of the tile shares a group id and knows its offset from the top hex centre,
+  // so moving any piece moves the whole tile and snaps it back onto the hex grid.
+  const top = centers[0];
+  for (const d of docs) {
+    d.flags.euthia.mapGroup = group;
+    d.flags.euthia.off = { x: d.x - top.x, y: d.y - top.y };
+  }
   await canvas.scene.createEmbeddedDocuments("Tile", docs);
   return centers;
+}
+
+/** Keep the pieces of a Map tile together: when one piece is dragged, snap the tile's top hex
+ *  to the nearest grid centre and move every other piece with it. */
+function onPreUpdateTile(doc, change, options) {
+  const f = doc.flags?.euthia;
+  if (!f?.mapGroup || !f.off || options.euthiaSync) return;
+  if (!("x" in change) && !("y" in change)) return;
+  const nx = change.x ?? doc.x, ny = change.y ?? doc.y;
+  let top = { x: nx - f.off.x, y: ny - f.off.y };
+  if (isHexScene(doc.parent)) top = canvas.grid.getCenterPoint(top);
+  change.x = top.x + f.off.x;
+  change.y = top.y + f.off.y;
+  options.euthiaTop = top;
+}
+
+function onUpdateTile(doc, change, options, userId) {
+  if (userId !== game.user.id || !options.euthiaTop) return;
+  const top = options.euthiaTop;
+  const g = doc.flags.euthia.mapGroup;
+  const updates = doc.parent.tiles
+    .filter(t => t.id !== doc.id && t.flags?.euthia?.mapGroup === g && t.flags.euthia.off)
+    .map(t => ({ _id: t.id, x: top.x + t.flags.euthia.off.x, y: top.y + t.flags.euthia.off.y }))
+    .filter(u => { const t = doc.parent.tiles.get(u._id); return Math.abs(t.x - u.x) > 0.5 || Math.abs(t.y - u.y) > 0.5; });
+  if (updates.length) doc.parent.updateEmbeddedDocuments("Tile", updates, { euthiaSync: true });
 }
 
 /** The point where the first 3 hexes of a tile meet (the tile's central space). */
@@ -277,10 +311,15 @@ export async function realignMapTiles(scene = canvas.scene, { quiet = false } = 
     }
     const snapped = canvas.grid.getCenterPoint(anchor);
     const dx = snapped.x - anchor.x, dy = snapped.y - anchor.y;
-    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
-    for (const d of docs) updates.push({ _id: d.id, x: d.x + dx, y: d.y + dy });
+    const group = docs.find(d => d.flags.euthia.mapGroup)?.flags.euthia.mapGroup ?? foundry.utils.randomID();
+    const needsFlags = docs.some(d => !d.flags.euthia.off || d.flags.euthia.mapGroup !== group);
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && !needsFlags) continue;
+    for (const d of docs) {
+      const x = d.x + dx, y = d.y + dy;
+      updates.push({ _id: d.id, x, y, "flags.euthia.mapGroup": group, "flags.euthia.off": { x: x - snapped.x, y: y - snapped.y } });
+    }
   }
-  if (updates.length) await scene.updateEmbeddedDocuments("Tile", updates);
+  if (updates.length) await scene.updateEmbeddedDocuments("Tile", updates, { euthiaSync: true });
   if (!quiet || updates.length) ui.notifications.info(`Euthia: ${groups.size} Map tile(s) checked, ${new Set(updates.map(u => u._id)).size ? "moved onto the grid" : "already aligned"}.`);
   return updates.length;
 }
@@ -299,14 +338,32 @@ async function ensureHexScene() {
 }
 
 /** Wait for a click on the canvas. Resolves to the point, or null if cancelled. */
-function pickPoint() {
+function pickPoint(tile = null) {
   return new Promise(resolve => {
-    ui.notifications.info("Click the Map where the first hex of the new tile goes. Right-click or Esc cancels.");
+    ui.notifications.info("Click the hex where the TOP hex of the new tile goes (the tile hangs below it). Right-click or Esc cancels.");
+    // Preview: outline of the tile's hexes under the mouse, snapped to the grid.
+    const w = canvas.grid.sizeX, h = canvas.grid.sizeY;
+    const ghost = new PIXI.Graphics();
+    canvas.controls?.addChild(ghost);
+    const hexPoly = c => [c.x, c.y - h / 2, c.x + w / 2, c.y - h / 4, c.x + w / 2, c.y + h / 4, c.x, c.y + h / 2, c.x - w / 2, c.y + h / 4, c.x - w / 2, c.y - h / 4];
+    const drawGhost = () => {
+      const top = canvas.grid.getCenterPoint(canvas.mousePosition);
+      const centers = hexCenters(top, tile?.hexes?.length ?? 3);
+      ghost.clear();
+      centers.forEach((c, i) => {
+        ghost.lineStyle(6, i === 0 ? 0xffd34d : 0xffffff, 0.95).beginFill(i === 0 ? 0xffd34d : 0xffffff, 0.18).drawPolygon(hexPoly(c)).endFill();
+      });
+    };
+    const onMove = () => drawGhost();
+    drawGhost();
     const done = value => {
       canvas.stage.off("pointerdown", onDown);
+      canvas.stage.off("pointermove", onMove);
       document.removeEventListener("keydown", onKey, true);
+      ghost.destroy();
       resolve(value);
     };
+    canvas.stage.on("pointermove", onMove);
     const onDown = ev => done(ev.button === 2 ? null : { ...canvas.mousePosition });
     const onKey = ev => { if (ev.key === "Escape") done(null); };
     canvas.stage.on("pointerdown", onDown);
@@ -326,7 +383,7 @@ export async function revealMapTile() {
   s.revealed.push(id);
   await saveState(s);
   const tile = tileById(id);
-  const point = await pickPoint();
+  const point = await pickPoint(tile);
   let centers = [];
   if (point) centers = await placeTile(tile, point);
   else ui.notifications.info("Tile not placed. Use the chat card to place it later.");
@@ -337,7 +394,7 @@ export async function revealMapTile() {
 async function placeAgain(id, messageId) {
   if (!(await ensureHexScene())) return;
   const tile = tileById(id);
-  const point = await pickPoint();
+  const point = await pickPoint(tile);
   if (!point) return;
   const centers = await placeTile(tile, point);
   const msg = game.messages.get(messageId);
@@ -494,6 +551,8 @@ export function registerMap() {
   registerGMHandler("drawMonster", drawMonster);
   Hooks.on("renderChatMessageHTML", onRenderMessage);
   Hooks.on("getSceneControlButtons", addControls);
+  Hooks.on("preUpdateTile", onPreUpdateTile);
+  Hooks.on("updateTile", onUpdateTile);
   // New scenes default to the Euthia hex grid unless a grid type was chosen.
   Hooks.on("preCreateScene", (doc, data) => {
     if (foundry.utils.hasProperty(data, "grid.type")) return;
