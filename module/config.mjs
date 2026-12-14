@@ -71,12 +71,12 @@ export const EUTHIA = {
 
   /** Silver and Gold card effects, by number of matching cards played (box). */
   cards: {
-    curse: { label: "Curse", deck: "silver", boxes: ["Hero Rolls −3 until the next Monster Attack Phase", "Hero Rolls −4 and Damage −1 until the next Monster Attack Phase"] },
-    mindControl: { label: "Mind Control", deck: "silver", boxes: ["+5 to the Monster's Combat Value", "+3 to the Monster's Combat Value and the Monster steals 1 Gaar"] },
-    enhancement: { label: "Enhancement", deck: "silver", boxes: ["If the Monster's Final Combat Value is 6+, +1 Injury", "Hero Rolls −2; if the Monster's Final Combat Value is 8+, +2 Injuries"] },
-    soulControl: { label: "Soul Control", deck: "gold", boxes: ["Monster gains 1 Chaos, draws 1 Silver, +3 Combat Value", "Monster gains 2 Chaos, draws 1 Gold, +5 Combat Value", "Monster gains 2 Chaos, draws 2 Gold, +8 Combat Value"], ongoing: "Solo/Coop: +2 to the Monster's Combat Value for the rest of Combat" },
-    healing: { label: "Healing", deck: "gold", boxes: ["Monster heals 1, +2 Combat Value", "Monster heals 3", "Monster heals 5, +4 Combat Value"], ongoing: "From the next round, the Monster heals 1 at the start of each Monster Attack Phase" },
-    powerStrike: { label: "Power Strike", deck: "gold", boxes: ["+2 Injuries; Hero Rolls −2 until the next Monster Attack Phase", "Destroy 2 of the Hero's Gaar; if the Monster's Final Combat Value is 5+, +4 Injuries", "If the Monster's Final Combat Value is 3+, +8 Injuries"] }
+    curse: { img: "systems/euthia/assets/cards/silver-card-curse.webp", label: "Curse", deck: "silver", boxes: ["Hero Rolls −3 until the next Monster Attack Phase", "Hero Rolls −4 and Damage −1 until the next Monster Attack Phase"] },
+    mindControl: { img: "systems/euthia/assets/cards/silver-card-mind-control.webp", label: "Mind Control", deck: "silver", boxes: ["+5 to the Monster's Combat Value", "+3 to the Monster's Combat Value and the Monster steals 1 Gaar"] },
+    enhancement: { img: "systems/euthia/assets/cards/silver-card-enhancement.webp", label: "Enhancement", deck: "silver", boxes: ["If the Monster's Final Combat Value is 6+, +1 Injury", "Hero Rolls −2; if the Monster's Final Combat Value is 8+, +2 Injuries"] },
+    soulControl: { img: "systems/euthia/assets/cards/gold-card-soul-control.webp", label: "Soul Control", deck: "gold", boxes: ["Monster gains 1 Chaos, draws 1 Silver, +3 Combat Value", "Monster gains 2 Chaos, draws 1 Gold, +5 Combat Value", "Monster gains 2 Chaos, draws 2 Gold, +8 Combat Value"], ongoing: "Solo/Coop: +2 to the Monster's Combat Value for the rest of Combat" },
+    healing: { img: "systems/euthia/assets/cards/gold-card-healing.webp", label: "Healing", deck: "gold", boxes: ["Monster heals 1, +2 Combat Value", "Monster heals 3", "Monster heals 5, +4 Combat Value"], ongoing: "From the next round, the Monster heals 1 at the start of each Monster Attack Phase" },
+    powerStrike: { img: "systems/euthia/assets/cards/gold-card-power-strike.webp", label: "Power Strike", deck: "gold", boxes: ["+2 Injuries; Hero Rolls −2 until the next Monster Attack Phase", "Destroy 2 of the Hero's Gaar; if the Monster's Final Combat Value is 5+, +4 Injuries", "If the Monster's Final Combat Value is 3+, +8 Injuries"] }
   }
 };
 

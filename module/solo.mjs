@@ -137,7 +137,8 @@ export async function performChaosActions(count) {
 export function describeStack(st) {
   const c = EUTHIA.cards[st.type];
   const box = c.boxes[Math.min(st.n, c.boxes.length) - 1];
-  return `${st.n}× ${c.label}: ${box}${c.ongoing ? ` <i>(Ongoing: ${c.ongoing})</i>` : ""}`;
+  const art = c.img ? `<img src="${c.img}" alt="${c.label}" style="height:64px;vertical-align:middle;border:none;margin-right:4px">` : "";
+  return `${art}${st.n}× ${c.label}: ${box}${c.ongoing ? ` <i>(Ongoing: ${c.ongoing})</i>` : ""}`;
 }
 
 export function registerSolo() {

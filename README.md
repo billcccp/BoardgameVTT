@@ -1,6 +1,6 @@
 # Euthia: Torment of Resurrection — Foundry VTT system
 
-Version 0.4.16. Unofficial, for personal use. Built for Foundry VTT v13/v14.
+Version 0.4.17. Unofficial, for personal use. Built for Foundry VTT v13/v14.
 
 ## Installation
 
@@ -50,6 +50,9 @@ Run the **Set up the table** macro (or the castle button in the Tiles toolbar) a
 - the Scenario / Trade Board at the top, with 4 Merchant, 4 Alchemist and 4 Dragonslayer tiles dealt from shuffled shop decks;
 - the Shii Intervention card at the top right, with a Battle area beside it;
 - the Hero Boards outside the main table, each with its 3 Action tokens and its Life markers (maximum and current).
+- each Hero's Control Card beside its Hero Board, and the Elemental cards (Air, Earth, Fire, Water) under the Battle area.
+
+In Solo combat, the chat card shows the art of each revealed Silver or Gold card. The Euthia Items compendium has Raw Demonium, Raw Diamond and Raw Euthium, and the Treasure 1, 2 and 3 tables show the restored tile art (except Torn Sling, Scroll of Teleportation (8) and 3 Gold Ring, which have no art yet). The Tables compendium also has Blacksmith Reward, Weaponsmith Reward and Witch Reward tables with the restored reward tiles. Gems and Essences use restored art (the effect side is kept as gem-*-effect.webp / essence-*-effect.webp).
 
 Every piece is an ordinary Foundry Tile, so you can drag tokens and markers by hand. **Deal new shop tiles** (macro, or the coins button) replaces the 4 tiles of each shop with the next ones from the decks. The decks reshuffle when they run low. Reveal Map tiles on this scene the same way as on the Euthia Map.
 
@@ -69,7 +72,7 @@ Macros: `game.euthia.newRound()`, `game.euthia.resetSolo()`, `game.euthia.cacheC
 
 - Map Chapters I–III come from your own tables in the old world. Chapters IV and V were transcribed from photos of the tiles and the Scenario Book and are marked as drafts. The Mine hex is assumed to gather a Cave Natural Resource.
 - The exact position of each hex inside a tile is approximate (always a triangle, or a rhombus for 4-hex tiles), except the Church, which is its own 3-hex tile.
-- The Alchemist tiles use restored art; the Merchant and Dragonslayer tiles are still cut from photos of the shop sheets. The Chapter setup panel of the old table is not built yet. Life markers do not follow the Hero's Health automatically yet.
+- All shop tiles (Alchemist, Merchant, Dragonslayer Tower) use restored art, except the Merchant Rucksack, which is still cut from a photo. The Chapter setup panel of the old table is not built yet. Life markers do not follow the Hero's Health automatically yet.
 - Hoxir's minion summoning is not automated. The sheet shows his total Necromancy.
 - Tile values were read from the scans by eye. Check them against the physical tiles if something looks off. The Healing Potion's heal of 3 is a guess.
 

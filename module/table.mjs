@@ -25,6 +25,14 @@ const SCENARIO = { x: 5980, y: 120, w: 2600, h: 1994 };        // Scenario / Tra
 const BOARD = { w: 2600, h: 1462 };                            // Hero Boards
 const BOARD_SLOTS = [{ x: 4200, y: 8260 }, { x: 7760, y: 8260 }, { x: 520, y: 5600 }, { x: 11440, y: 5600 }];
 
+// Control Cards: one beside each Hero Board (same order as BOARD_SLOTS).
+const CONTROL_SLOTS = [{ x: 6960, y: 8260 }, { x: 10520, y: 8260 }, { x: 520, y: 7160 }, { x: 11440, y: 7160 }];
+const CONTROL = { w: 600, h: 890 };
+const CONTROL_ART = { hoxir: "necromancer" };
+// Elemental cards: the reference card and the four Elementals, under the Battle area.
+const ELEMENTALS = { x: 11120, y: 2150, h: 950, gap: 20, cards: [["back", 506], ["air", 571], ["earth", 596], ["fire", 586], ["water", 595]] };
+const C = "systems/euthia/assets/cards";
+
 // Shop slots on the Scenario / Trade board, as fractions of the board picture.
 const SHOP_COLS = { merchant: 0.572, alchemist: 0.737, dragonslayer: 0.900 };
 const SHOP_ROWS = [0.228, 0.411, 0.593, 0.776];
@@ -110,6 +118,26 @@ function heroBoardTiles(actor, slot) {
   return docs;
 }
 
+/** The Hero's Control Card, beside its Hero Board. */
+function controlCardTile(actor, i) {
+  const key = actor.system.hero ?? "ael";
+  const slot = CONTROL_SLOTS[i];
+  return { texture: { src: `${C}/control-${CONTROL_ART[key] ?? key}.webp`, fit: "contain" }, x: slot.x, y: slot.y,
+    width: CONTROL.w, height: CONTROL.h, sort: 10, flags: { euthia: { table: "controlCard", actor: actor.id } } };
+}
+
+/** The Elemental cards in a row under the Battle area. */
+function elementalTiles() {
+  let x = ELEMENTALS.x;
+  return ELEMENTALS.cards.map(([k, w900]) => {
+    const w = Math.round(w900 * ELEMENTALS.h / 900);
+    const doc = { texture: { src: `${C}/elemental-${k}.webp`, fit: "contain" }, x, y: ELEMENTALS.y, width: w, height: ELEMENTALS.h,
+      sort: 10, flags: { euthia: { table: "elemental", elemental: k } } };
+    x += w + ELEMENTALS.gap;
+    return doc;
+  });
+}
+
 /* -------------------------------------------- */
 /*  Shops                                        */
 /* -------------------------------------------- */
@@ -172,7 +200,8 @@ export async function setupTable() {
     { texture: { src: `${B}/board-scenario.webp` }, x: SCENARIO.x, y: SCENARIO.y, width: SCENARIO.w, height: SCENARIO.h, sort: 10,
       flags: { euthia: { table: "scenarioBoard" } } }
   ];
-  heroes.forEach((actor, i) => tiles.push(...heroBoardTiles(actor, BOARD_SLOTS[i])));
+  heroes.forEach((actor, i) => tiles.push(...heroBoardTiles(actor, BOARD_SLOTS[i]), controlCardTile(actor, i)));
+  tiles.push(...elementalTiles());
   await scene.createEmbeddedDocuments("Tile", tiles);
 
   await scene.createEmbeddedDocuments("Drawing", [
